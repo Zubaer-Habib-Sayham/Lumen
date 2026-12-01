@@ -13,9 +13,9 @@ while ($true) {
   if ((Test-Path $log) -and (Get-Item $log).Length -gt 5MB) { Move-Item $log "$log.old" -Force }
   Write-Log 'starting Lumen (build + server)'
   # Build the local web app so the server also serves it at http://localhost:4000
-  & npm.cmd run build *>> $log
+  & npm.cmd run build 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
   $env:NODE_ENV = 'production'
-  & npm.cmd start *>> $log
+  & npm.cmd start 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
   Write-Log "Lumen exited with code $LASTEXITCODE; restarting in 30 s"
   Start-Sleep -Seconds 30
 }
