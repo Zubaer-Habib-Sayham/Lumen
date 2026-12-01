@@ -73,6 +73,13 @@ app.listen(config.port, () => {
   if (config.enrichEnabled) startEnricher();
   if (/^(1|true|yes|on)$/i.test(process.env.PUBLISH_ENABLED || '')) {
     // Keep the public GitHub Pages site in step with this machine's copy of the library.
-    import('./publish.js').then(({ startPublisher }) => startPublisher({ minGapMin: Number(process.env.PUBLISH_EVERY_MIN || 20) }));
+    import('./publish.js').then(async ({ startPublisher }) => {
+      const pub = startPublisher({ minGapMin: Number(process.env.PUBLISH_EVERY_MIN || 20) });
+      if (!/^(0|false|no|off)$/i.test(process.env.SUBS_RELAY || '')) {
+        // Public subtitles: tiny subtitle-only relay + Cloudflare quick tunnel; republish when its link changes.
+        const { startSubRelay } = await import('./subrelay.js');
+        startSubRelay({ onUrlChange: () => pub.kick({ urgent: true }) });
+      }
+    });
   }
 });

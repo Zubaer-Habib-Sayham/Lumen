@@ -17,6 +17,8 @@ Built on the **PERN** stack: PostgreSQL, Express, React and Node.
 
 Lumen never hosts or relays the video files. Every Play or Download goes directly from the B.net servers to the viewer.
 
+**Subtitles**: the Watch page lists the subtitle files found next to each video (SRT, VTT, ASS) by language, remembers your choice, and lets you load your own file, resize and re-time them. B.net doesn't allow browsers to read those files directly, so the Lumen PC runs a tiny *subtitle-only* relay (B.net subtitle files only, size-capped, nothing else exposed) through a free Cloudflare tunnel. When that PC is off, viewers can still download a subtitle and use **Load from device**.
+
 ## How it stays free, fast and 24/7
 
 ```

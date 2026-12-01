@@ -6,7 +6,8 @@
 //   data/s/<slug>.json        every title card of a section (compact rows)
 //   data/search.json          compact global search index
 //   data/t/<shard>.json       title details incl. files, related, versions (128 ids per shard)
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { query } from './db.js';
@@ -64,8 +65,15 @@ export async function exportStatic(outDir, log = console.log) {
     total_size: s.total_size, last_sync_at: s.last_sync_at, host: s.host, source_url: `https://${s.host}${s.root_path}`,
     default_sort: sectionBySlug.get(s.slug)?.defaultSort || 'new',
   });
+  // Public subtitle relay (this PC, via Cloudflare tunnel), if it's running.
+  let subsProxy = null;
+  try {
+    const { RELAY_FILE, relayState } = await import('./subrelay.js');
+    subsProxy = relayState.url || (existsSync(RELAY_FILE) ? JSON.parse(await readFile(RELAY_FILE, 'utf8')).url : null);
+  } catch { /* relay not available */ }
+  hash.update(`relay:${subsProxy || ''}`); // a new relay address must trigger a publish
   await put('meta.json', {
-    app: 'Lumen', generatedAt: new Date().toISOString(), totals, enrich: metaStatus,
+    app: 'Lumen', generatedAt: new Date().toISOString(), totals, enrich: metaStatus, subsProxy,
     sections: sections.map(secOut),
     groups: GROUPS.map((g) => ({ ...g, sections: sections.filter((s) => s.grp === g.id).map(secOut) })),
   });

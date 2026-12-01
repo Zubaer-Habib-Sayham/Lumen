@@ -130,8 +130,9 @@ async function publishLocked({ log = console.log, force = false, dry = false } =
 export function startPublisher({ log = console.log, minGapMin = 20 } = {}) {
   let running = false;
   let last = 0;
-  const tick = async () => {
-    if (running || Date.now() - last < minGapMin * 60_000) return;
+  const tick = async ({ urgent = false } = {}) => {
+    if (running) { if (urgent) setTimeout(() => tick({ urgent: true }), 30_000); return; }
+    if (!urgent && Date.now() - last < minGapMin * 60_000) return;
     running = true;
     try { await publish({ log }); last = Date.now(); }
     catch (e) { log(`[publish] failed: ${(e.stderr || e.message || '').toString().trim().split('\n').slice(-3).join(' | ')}`); last = Date.now() - (minGapMin - 5) * 60_000; }

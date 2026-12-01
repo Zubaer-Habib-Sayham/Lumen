@@ -25,7 +25,7 @@ export function useSubtitles(files, video, videoEl) {
       if (sub.lang) localStorage.setItem('lumen.subLang', sub.lang);
     } catch (e) {
       setErr(e.code === 'cors'
-        ? { message: 'This browser can’t read subtitle files straight from B.net. Download it, then use “Load from device”.', sub }
+        ? { message: 'The subtitle relay is offline right now, and browsers can’t read B.net subtitle files directly. Download it, then use “Load from device”.', sub }
         : { message: e.message, sub });
     } finally { setBusy(null); }
   };

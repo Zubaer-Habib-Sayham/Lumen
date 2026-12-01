@@ -245,7 +245,7 @@ api.get('/status', ah(async (_req, res) => {
 // Browsers can't read subtitle files straight from B.net (no CORS headers), so we fetch the one file
 // a viewer asked for and pass the bytes through. Only B.net hosts, only subtitle files, small sizes.
 const SUB_HOSTS = new Set(SECTIONS.map((s) => s.host));
-api.get('/subs', ah(async (req, res) => {
+export const subsHandler = ah(async (req, res) => {
   let u;
   try { u = new URL(String(req.query.u || '')); } catch { return res.status(400).json({ error: 'Bad url' }); }
   if (u.protocol !== 'https:' || !SUB_HOSTS.has(u.hostname) || !/\.(srt|vtt|ass|ssa)$/i.test(decodeURIComponent(u.pathname))) {
@@ -263,7 +263,8 @@ api.get('/subs', ah(async (req, res) => {
     'Cross-Origin-Resource-Policy': 'cross-origin',
   });
   res.send(buf.subarray(0, 5 * 1024 * 1024));
-}));
+});
+api.get('/subs', subsHandler);
 
 // Manual sync trigger. Open only in local mode; the public phase will put this behind admin auth.
 api.post('/admin/crawl', ah(async (req, res) => {

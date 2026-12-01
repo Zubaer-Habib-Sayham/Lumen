@@ -1,6 +1,7 @@
 // Subtitles: find the ones that belong to a video, label them by language, load them and turn
 // SRT / ASS / VTT into WebVTT the browser can show. All conversion happens in the browser.
 import { STATIC } from './api.js';
+import { staticSource } from './static.js';
 
 export const SUB_EXT = /^(srt|vtt|ass|ssa)$/i;
 export const isSub = (f) => SUB_EXT.test(f.ext || '');
@@ -130,17 +131,22 @@ function assToVtt(t) {
 }
 
 // ---------- loading ----------
-let proxyBase = null; // set from meta (public site) when a subtitle relay is available
-export const setSubProxy = (url) => { proxyBase = url || null; };
-
 /** Returns a blob: URL with WebVTT, or throws { code: 'cors' } when the browser isn't allowed to read it. */
 export async function loadSub(sub) {
-  let res;
-  if (!STATIC) res = await fetch(`/api/v1/subs?u=${encodeURIComponent(sub.url)}`);
-  else if (proxyBase) res = await fetch(`${proxyBase}/api/v1/subs?u=${encodeURIComponent(sub.url)}`);
+  const q = `/api/v1/subs?u=${encodeURIComponent(sub.url)}`;
+  let res = null;
+  if (!STATIC) res = await fetch(q);
   else {
-    try { res = await fetch(sub.url, { mode: 'cors' }); }
-    catch { const e = new Error('cors'); e.code = 'cors'; throw e; }
+    // Public site: the subtitle relay running on the Lumen PC (via Cloudflare), when it's online.
+    const relay = (await staticSource.meta()).subsProxy;
+    if (relay) {
+      try { res = await fetch(relay + q, { signal: AbortSignal.timeout(12_000) }); if (!res.ok) res = null; }
+      catch { res = null; }
+    }
+    if (!res) {
+      try { res = await fetch(sub.url, { mode: 'cors' }); } // works only if B.net ever enables CORS
+      catch { const e = new Error('cors'); e.code = 'cors'; throw e; }
+    }
   }
   if (!res.ok) throw new Error(`Couldn't load subtitles (${res.status})`);
   return vttBlob(await res.arrayBuffer(), sub.ext);
