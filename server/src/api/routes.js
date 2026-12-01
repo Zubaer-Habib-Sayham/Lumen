@@ -56,10 +56,10 @@ api.get('/home', ah(async (_req, res) => {
     const today = (await query(
       `SELECT ${CARD} ${FROM} WHERE t.added_at >= ${TODAY} ORDER BY t.added_at DESC, t.id DESC LIMIT 40`)).rows;
     const latest = today.length >= 6 ? [] : (await query(
-      `SELECT ${CARD} ${FROM} ORDER BY t.added_at DESC, t.id DESC LIMIT 30`)).rows;
+      `SELECT ${CARD} ${FROM} WHERE t.added_at < ${TODAY} ORDER BY t.added_at DESC, t.id DESC LIMIT 40`)).rows;
     const week = (await query(
       `SELECT ${CARD} ${FROM} WHERE t.added_at >= now() - interval '7 days' AND t.added_at < ${TODAY}
-       ORDER BY (m.poster IS NOT NULL) DESC, t.added_at DESC LIMIT 30`)).rows;
+       ORDER BY t.added_at DESC LIMIT 120`)).rows;
     const episodes = (await query(
       `SELECT ${CARD} ${FROM} WHERE s.kind = 'series' AND t.latest_file_at >= now() - interval '7 days'
          AND t.added_at < now() - interval '2 days' ORDER BY t.latest_file_at DESC LIMIT 30`)).rows;
@@ -67,11 +67,25 @@ api.get('/home', ah(async (_req, res) => {
       `SELECT * FROM (
          SELECT ${CARD}, row_number() OVER (PARTITION BY s.slug ORDER BY (m.poster IS NOT NULL) DESC, t.added_at DESC, t.id DESC) rn ${FROM}
          WHERE s.slug = ANY($1)) x WHERE rn <= 24`, [SPOTLIGHT])).rows;
+    // The same film often sits in two sections (English + Dual Audio): show it once per row,
+    // and don't repeat a title across the "fresh" rows.
+    const seen = new Set();
+    const uniq = (items, max = 30) => {
+      const out = [];
+      for (const it of items) {
+        const k = `${(it.title || '').toLowerCase()}|${it.year || ''}`;
+        if (seen.has(k) || seen.has(it.id)) continue;
+        seen.add(k); seen.add(it.id); out.push(it);
+        if (out.length >= max) break;
+      }
+      return out;
+    };
     const rails = [];
-    if (today.length) rails.push({ id: 'today', title: "Today's Upload", href: '/new', items: today, accent: true });
-    if (latest.length) rails.push({ id: 'latest', title: today.length ? 'More fresh uploads' : 'Latest uploads', href: '/new', items: latest, accent: !today.length });
-    if (week.length) rails.push({ id: 'week', title: 'New this week', href: '/new?range=week', items: week });
-    if (episodes.length) rails.push({ id: 'episodes', title: 'Fresh episodes', href: '/new?range=week', items: episodes });
+    const push = (r) => r.items.length && rails.push(r);
+    push({ id: 'today', title: "Today's Upload", href: '/new', items: uniq(today, 40), accent: true });
+    push({ id: 'latest', title: today.length ? 'More fresh uploads' : 'Latest uploads', href: '/new?range=week', items: uniq(latest), accent: !today.length });
+    push({ id: 'week', title: 'Earlier this week', href: '/new?range=week', items: uniq(week) });
+    push({ id: 'episodes', title: 'Fresh episodes', href: '/new?range=week', items: uniq(episodes) });
     for (const slug of SPOTLIGHT) {
       const items = perSection.filter((r) => r.section === slug);
       if (items.length) rails.push({ id: slug, title: items[0].section_name, href: `/s/${slug}`, items });

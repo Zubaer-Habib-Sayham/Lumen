@@ -23,7 +23,12 @@ export function limiter(concurrency, minGapMs = 0) {
 export async function getJson(url, { headers = {}, timeout = 20_000 } = {}) {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, { dispatcher, headers: { 'user-agent': UA, accept: 'application/json', ...headers }, signal: AbortSignal.timeout(timeout) });
-    if (res.status === 429 && attempt < 3) { await res.body?.cancel(); await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
+    if (res.status === 429 && attempt < 3) {
+      const after = Math.min(60, Number(res.headers.get('retry-after')) || 5 * (attempt + 1));
+      await res.body?.cancel();
+      await new Promise((r) => setTimeout(r, after * 1000));
+      continue;
+    }
     if (res.status === 404) { await res.body?.cancel(); return null; }
     if (!res.ok) { await res.body?.cancel(); throw new Error(`HTTP ${res.status} ${url.split('?')[0]}`); }
     return res.json();
@@ -48,9 +53,17 @@ export function similarity(a, b) {
   return (2 * inter) / total;
 }
 
+/** Share of the wanted title's words found in the candidate ("Little Hope" in "The Dark Pictures Anthology: Little Hope"). */
+export function containment(want, got) {
+  const w = normalize(want || '').split(' ').filter(Boolean);
+  const g = new Set(normalize(got || '').split(' '));
+  if (w.length < 2) return 0;
+  return w.filter((t) => g.has(t)).length / w.length;
+}
+
 /** Score a candidate: title similarity, adjusted by year agreement. */
 export function score(want, gotTitle, gotYear) {
-  let s = similarity(want.title, gotTitle);
+  let s = Math.max(similarity(want.title, gotTitle), containment(want.title, gotTitle) * 0.85);
   if (want.year && gotYear) {
     const d = Math.abs(want.year - gotYear);
     s += d === 0 ? 0.15 : d === 1 ? 0.05 : -0.25;

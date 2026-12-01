@@ -17,7 +17,7 @@ const SERIES_KINDS = new Set(['series', 'sport', 'show', 'tutorial']);
 const CRAWL_LOCK = 7_340_001; // arbitrary app-wide advisory lock id
 const MONTH = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
 const MONTHS = { jan: 'January', feb: 'February', mar: 'March', apr: 'April', may: 'May', jun: 'June', jul: 'July', aug: 'August', sep: 'September', oct: 'October', nov: 'November', dec: 'December' };
-const ENRICH = (s) => s.kind === 'movie' || s.kind === 'series' || (s.kind === 'game' && s.slug === 'pc-games');
+const ENRICH = (s) => s.kind === 'movie' || s.kind === 'series' || s.slug === 'pc-games' || s.slug === 'console-games';
 
 export const crawlState = { running: false, mode: null, startedAt: null, current: new Set(), lastRun: null };
 

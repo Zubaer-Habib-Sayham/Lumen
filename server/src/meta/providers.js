@@ -48,7 +48,7 @@ export async function tmdb(want) {
 }
 
 // ---------------- IMDb suggestion (no key) ----------------
-const imdbLimit = limiter(4, 120);
+const imdbLimit = limiter(8, 40);
 const imdbSized = (url, w) => url?.replace(/\._V1_.*?\.(jpg|png)$/i, `._V1_QL75_UX${w}_.$1`) || null;
 export async function imdb(want) {
   const q = want.title.toLowerCase().slice(0, 60).trim();
@@ -79,7 +79,7 @@ export async function tvmaze(want) {
     };
   });
   const best = pick(cands);
-  if (best) {
+  if (best && want.recent) { // backdrops cost a 2nd call; only worth it for titles that can reach the Home hero
     const imgs = await mazeLimit(() => getJson(`https://api.tvmaze.com/shows/${best.external_id}/images`)).catch(() => null);
     const bg = (imgs || []).filter((i) => i.type === 'background').sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0))[0];
     best.backdrop = bg?.resolutions?.original?.url || null;
@@ -88,9 +88,10 @@ export async function tvmaze(want) {
 }
 
 // ---------------- Wikipedia (movie plot, no key) ----------------
-const wikiLimit = limiter(3, 150);
+const wikiLimit = limiter(1, 300); // Wikipedia API etiquette: serial requests
 export async function wikipedia(want) {
-  const term = `${want.title} ${want.year || ''} ${want.kind === 'series' ? 'series' : 'film'}`.trim();
+  const noun = { series: 'series', game: 'video game' }[want.kind] || 'film';
+  const term = `${want.title} ${want.year || ''} ${noun}`.replace(/\s+/g, ' ').trim();
   const s = await wikiLimit(() => getJson(`https://en.wikipedia.org/w/api.php?action=query&format=json&list=search&srlimit=4&srprop=&srsearch=${encodeURIComponent(term)}`));
   for (const hit of s?.query?.search || []) {
     const base = hit.title.replace(/\s*\([^)]*\)\s*$/, '');
@@ -98,7 +99,8 @@ export async function wikipedia(want) {
     const sum = await wikiLimit(() => getJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`));
     if (!sum || sum.type !== 'standard') continue;
     const desc = `${sum.description || ''}`;
-    const kindOk = want.kind === 'series' ? /series|show|anime|drama/i.test(desc) : /film|movie|documentary/i.test(desc);
+    const kindOk = want.kind === 'series' ? /series|show|anime|drama/i.test(desc)
+      : want.kind === 'game' ? /video game|game/i.test(desc) : /film|movie|documentary/i.test(desc);
     const yearOk = !want.year || desc.includes(String(want.year)) || desc.includes(String(want.year - 1)) || desc.includes(String(want.year + 1));
     if (!kindOk || !yearOk) continue;
     return { overview: sum.extract || null, poster: sum.originalimage?.source || null };
@@ -114,8 +116,14 @@ export async function steam(want) {
     .replace(/\b(v\d[\w.]*|build\s*\d+|repack|fitgirl|dodi|tinyiso|codex|plaza|skidrow|gog|elamigos|duplex|tenoke|rune|flt|razor1911|empress|kaos|p2p|goldberg|chronos|darksiders|hoodlum|reloaded|prophet|cpy|steampunks|ali213|3dm|portable|ps[1-5]|psp|pc|multi\d*|all dlcs?|deluxe edition)\b/gi, ' ')
     .replace(/\s+/g, ' ').trim();
   if (!name) return null;
-  const res = await steamLimit(() => getJson(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(name)}&l=english&cc=US`));
-  const cands = (res?.items || []).filter((i) => i.type === 'app').map((i) => ({
+  const search = (term) => steamLimit(() => getJson(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=english&cc=US`));
+  let res = await search(name);
+  if (!res?.items?.length) {
+    // Steam search is strict: retry without edition / bundle words.
+    const short = name.replace(/\b(definitive|complete|deluxe|ultimate|gold|goty|game of the year|remastered|enhanced|collection|bundle|update|pack|edition|series)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (short && short !== name) res = await search(short);
+  }
+  const cands = (res?.items || []).filter((i) => i.type === 'app' && !/\bdemo\b|soundtrack/i.test(i.name)).map((i) => ({
     provider: 'steam', external_id: String(i.id), match_title: i.name, match_year: null,
     poster: `${STEAM_IMG}${i.id}/library_600x900.jpg`, backdrop: `${STEAM_IMG}${i.id}/library_hero.jpg`,
     overview: null, genres: [], rating: i.metascore ? Math.round(+i.metascore) / 10 : null,

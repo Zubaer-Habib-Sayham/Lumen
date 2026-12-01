@@ -24,8 +24,13 @@ async function resolve(t) {
     const m = await resolve({ ...t, slug: null, title: t.title.replace(/\s*collection$/i, '') });
     return m && { ...m, confidence: Math.min(m.confidence ?? 0.8, 0.8), overview: m.overview ? `Collection starting with ${m.match_title}${m.match_year ? ` (${m.match_year})` : ''}. ${m.overview}` : null };
   }
-  const want = { title: t.title, year: t.year, kind: t.kind === 'movie' ? 'movie' : t.kind === 'game' ? 'game' : 'series' };
-  if (want.kind === 'game') return steam(want);
+  const want = { title: t.title, year: t.year, recent: t.recent, kind: t.kind === 'movie' ? 'movie' : t.kind === 'game' ? 'game' : 'series' };
+  if (want.kind === 'game') {
+    const st = t.slug === 'pc-games' ? await steam(want).catch(() => null) : null;
+    if (st) return st;
+    const wiki = await wikipedia(want).catch(() => null);
+    return wiki?.poster ? { provider: 'wikipedia', poster: wiki.poster, overview: wiki.overview, confidence: 0.8 } : null;
+  }
   if (config.tmdbKey) {
     const hit = await tmdb(want).catch(() => null);
     if (hit?.overview && hit.poster) return hit;
@@ -37,10 +42,39 @@ async function resolve(t) {
     const im = !maze?.poster || !maze ? await imdb(want).catch(() => null) : null;
     return merge(maze, im);
   }
+  // Movies: poster now (IMDb is fast); the plot lane fills the overview from Wikipedia later.
   const im = await imdb(want).catch(() => null);
-  const wiki = await wikipedia({ ...want, year: want.year || im?.match_year }).catch(() => null);
-  if (!im && !wiki) return null;
-  return merge(im, wiki && { overview: wiki.overview, poster: wiki.poster }, !im && { provider: 'wikipedia', confidence: 0.75 });
+  if (im) return im;
+  const wiki = await wikipedia(want).catch(() => null);
+  return wiki ? { provider: 'wikipedia', overview: wiki.overview, poster: wiki.poster, confidence: 0.75 } : null;
+}
+
+/** Slow, polite lane: movie plots from Wikipedia for titles that already have a poster. Newest first. */
+async function runPlotLane(log) {
+  for (;;) {
+    try {
+      const { rows } = await query(
+        `SELECT t.id, t.title, t.year, m.match_title, m.match_year FROM metadata m
+         JOIN titles t ON t.id = m.title_id JOIN sections s ON s.id = t.section_id
+         WHERE m.overview IS NULL AND NOT m.plot_tried AND s.kind = 'movie' AND s.slug <> 'movie-collections'
+         ORDER BY t.added_at DESC LIMIT 50`);
+      if (!rows.length) { await sleep(10 * 60_000); continue; }
+      for (const t of rows) {
+        const wiki = await wikipedia({ title: t.match_title || t.title, year: t.match_year || t.year, kind: 'movie' }).catch(() => null);
+        await query(`UPDATE metadata SET overview = coalesce(overview, $2), poster = coalesce(poster, $3), plot_tried = true WHERE title_id = $1`,
+          [t.id, wiki?.overview || null, wiki?.poster || null]);
+        // Same film in other sections gets the plot too.
+        if (wiki?.overview) {
+          await query(`UPDATE metadata m SET overview = $3, plot_tried = true FROM titles x
+                       WHERE m.title_id = x.id AND lower(x.title) = lower($1) AND coalesce(x.year,0) = coalesce($2,0) AND m.overview IS NULL`,
+            [t.title, t.year, wiki.overview]);
+        }
+      }
+    } catch (e) {
+      log(`[enrich] plot lane error: ${e.message}`);
+      await sleep(60_000);
+    }
+  }
 }
 
 async function save(t, m) {
@@ -69,18 +103,36 @@ async function save(t, m) {
   enrichState.done++;
 }
 
-export async function enrichBatch(limit = 48) {
+/** The same film often exists in several sections (English / Dual Audio / 4K): copy instead of re-fetching. */
+async function reuse(t) {
+  if (t.slug === 'movie-collections') return null;
   const { rows } = await query(
-    `SELECT t.id, t.title, t.year, s.kind, s.slug FROM titles t JOIN sections s ON s.id = t.section_id
-     WHERE t.meta_status = 'pending' ORDER BY t.added_at DESC LIMIT $1`, [limit]);
-  await Promise.all(rows.map(async (t) => {
-    try { await save(t, await resolve(t)); }
-    catch (e) {
-      enrichState.errors++; enrichState.lastError = e.message;
-      await query(`UPDATE titles SET meta_status = CASE WHEN meta_tries >= 3 THEN 'miss' ELSE 'pending' END,
-                   meta_tries=meta_tries+1, meta_attempt_at=now() WHERE id=$1`, [t.id]).catch(() => {});
-    }
-  }));
+    `SELECT m.* FROM titles x JOIN sections s ON s.id = x.section_id JOIN metadata m ON m.title_id = x.id
+     WHERE lower(x.title) = lower($1) AND coalesce(x.year, 0) = coalesce($2, 0) AND s.kind = $3 AND x.id <> $4
+       AND s.slug <> 'movie-collections' LIMIT 1`, [t.title, t.year, t.kind, t.id]);
+  return rows[0] ? { ...rows[0], title_id: undefined, fetched_at: undefined } : null;
+}
+
+async function processOne(t) {
+  try {
+    const recent = Date.now() - new Date(t.added_at).getTime() < 120 * 86400_000;
+    await save(t, (await reuse(t)) || (await resolve({ ...t, recent })));
+  } catch (e) {
+    enrichState.errors++; enrichState.lastError = e.message;
+    await query(`UPDATE titles SET meta_status = CASE WHEN meta_tries >= 3 THEN 'miss' ELSE 'pending' END,
+                 meta_tries=meta_tries+1, meta_attempt_at=now() WHERE id=$1`, [t.id]).catch(() => {});
+  }
+}
+
+const PENDING_SQL = (where) => `
+  SELECT t.id, t.title, t.year, t.added_at, s.kind, s.slug FROM titles t JOIN sections s ON s.id = t.section_id
+  WHERE t.meta_status = 'pending' ${where} AND NOT (t.id = ANY($1::bigint[])) ORDER BY t.added_at DESC LIMIT $2`;
+
+/** One-shot (CLI): enrich up to `limit` pending titles. */
+export async function enrichBatch(limit = 48) {
+  const { rows } = await query(PENDING_SQL(''), [[], limit]);
+  const queue = [...rows];
+  await Promise.all(Array.from({ length: 12 }, async () => { while (queue.length) await processOne(queue.shift()); }));
   return rows.length;
 }
 
@@ -88,26 +140,49 @@ export async function pendingCount() {
   return (await query(`SELECT count(*)::int n FROM titles WHERE meta_status='pending'`)).rows[0].n;
 }
 
-/** Long-running loop. Sleeps when the queue is empty; weekly retries misses (new uploads get indexed upstream). */
+// Independent lanes so a slow, strictly rate-limited provider (TVmaze, ~2 req/s) never stalls
+// the fast ones (IMDb / Wikipedia / Steam). Each lane is a small continuous worker pool.
+const LANES = [
+  { id: 'movie', where: `AND s.kind = 'movie'`, workers: 32 },
+  { id: 'series', where: `AND s.kind <> 'movie' AND s.kind <> 'game'`, workers: 6 },
+  { id: 'game', where: `AND s.kind = 'game'`, workers: 4 },
+];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function runLane(lane, log) {
+  const inflight = new Set();
+  let queue = [];
+  let refilling = null;
+  const refill = () => (refilling ??= query(PENDING_SQL(lane.where), [[...inflight], 200])
+    .then((r) => { queue = r.rows.filter((x) => !inflight.has(x.id)); })
+    .finally(() => { refilling = null; }));
+  const worker = async () => {
+    for (;;) {
+      try {
+        if (!queue.length) await refill();
+        const t = queue.shift();
+        if (!t) { await sleep(30_000); continue; }
+        inflight.add(t.id);
+        try { await processOne(t); } finally { inflight.delete(t.id); }
+        const n = enrichState.done + enrichState.missed;
+        if (n % 250 === 0) log(`[enrich] ${enrichState.done} matched, ${enrichState.missed} unmatched, ${await pendingCount()} queued`);
+      } catch (e) {
+        log(`[enrich] ${lane.id} lane error: ${e.message}`);
+        await sleep(60_000);
+      }
+    }
+  };
+  for (let i = 0; i < lane.workers; i++) worker();
+}
+
+/** Long-running background enrichment. Weekly retries misses (new uploads get indexed upstream). */
 export function startEnricher(log = console.log) {
   if (enrichState.running) return;
   enrichState.running = true;
-  let lastRequeue = 0;
-  const tick = async () => {
-    try {
-      if (Date.now() - lastRequeue > 6 * 3600_000) {
-        lastRequeue = Date.now();
-        await query(`UPDATE titles SET meta_status='pending' WHERE meta_status='miss' AND meta_tries < 4 AND meta_attempt_at < now() - interval '7 days'`);
-      }
-      const n = await enrichBatch();
-      if (n) {
-        if ((enrichState.done + enrichState.missed) % 480 < 48) log(`[enrich] ${enrichState.done} matched, ${enrichState.missed} unmatched, ${await pendingCount()} queued`);
-        setTimeout(tick, 50);
-      } else setTimeout(tick, 30_000);
-    } catch (e) {
-      log(`[enrich] error: ${e.message}`);
-      setTimeout(tick, 60_000);
-    }
-  };
-  tick();
+  const requeue = () => query(`UPDATE titles SET meta_status='pending'
+    WHERE meta_status='miss' AND meta_tries < 4 AND meta_attempt_at < now() - interval '7 days'`).catch(() => {});
+  requeue();
+  setInterval(requeue, 6 * 3600_000).unref();
+  for (const lane of LANES) runLane(lane, log);
+  if (!config.tmdbKey) runPlotLane(log);
 }
