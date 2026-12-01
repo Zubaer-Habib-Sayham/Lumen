@@ -1,0 +1,24 @@
+{
+  "name": "reelhouse",
+  "private": true,
+  "description": "A fast, beautiful front-end for the B.net (FTPBD) media servers. PERN stack.",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm:dev -w server\" \"npm:dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm start -w server",
+    "migrate": "npm run migrate -w server",
+    "crawl": "npm run crawl -w server --",
+    "enrich": "npm run enrich -w server --",
+    "setup:db": "powershell -ExecutionPolicy Bypass -File scripts/setup-db.ps1"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

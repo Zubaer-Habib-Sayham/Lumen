@@ -1,0 +1,24 @@
+{
+  "name": "reelhouse-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch-path=src --env-file-if-exists=.env src/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "migrate": "node --env-file-if-exists=.env src/cli.js migrate",
+    "crawl": "node --env-file-if-exists=.env src/cli.js crawl",
+    "enrich": "node --env-file-if-exists=.env src/cli.js enrich",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1",
+    "undici": "^7.2.0"
+  }
+}
