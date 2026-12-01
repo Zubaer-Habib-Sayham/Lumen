@@ -90,7 +90,9 @@ export default function TitlePage() {
     return best;
   }, [videos, prog]);
 
-  useEffect(() => { if (t) document.title = `${t.title} · Lumen`; setSeason(null); }, [t]);
+  useEffect(() => { if (t?.title) document.title = `${t.title} · Lumen`; }, [t?.title]);
+  // New title (not a background refetch of this one): reset the season tab and allow ?play=1 again.
+  useEffect(() => { setSeason(null); autoplayed.current = false; }, [id]);
   useEffect(() => {
     if (t && params.get('play') && videos.length && !autoplayed.current) {
       autoplayed.current = true;

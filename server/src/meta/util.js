@@ -6,12 +6,15 @@ const UA = 'Lumen/0.1 (personal media index; Node.js)';
 
 /** Concurrency + minimum spacing between request starts, per provider. */
 export function limiter(concurrency, minGapMs = 0) {
-  let active = 0, last = 0;
+  let active = 0, last = 0, timer = null;
   const q = [];
   const pump = () => {
     if (active >= concurrency || !q.length) return;
     const wait = Math.max(0, last + minGapMs - Date.now());
-    if (wait) { setTimeout(pump, wait); return; }
+    if (wait) {
+      timer ??= setTimeout(() => { timer = null; pump(); }, wait); // one wake-up at a time
+      return;
+    }
     const { fn, res, rej } = q.shift();
     active++; last = Date.now();
     fn().then(res, rej).finally(() => { active--; pump(); });

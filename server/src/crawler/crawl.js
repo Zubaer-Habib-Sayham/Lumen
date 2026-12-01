@@ -15,6 +15,19 @@ const MAX_DEPTH = 4;          // folders inside a title (season / disc / part)
 const MAX_FILES = 4000;       // per title, guards against giant game folders
 const SERIES_KINDS = new Set(['series', 'sport', 'show', 'tutorial']);
 const CRAWL_LOCK = 7_340_001; // arbitrary app-wide advisory lock id
+
+// At most a few crawler transactions at once, so page requests sharing the pool never queue behind a sync.
+const DB_WRITE_SLOTS = 4;
+let writesActive = 0;
+const writeQueue = [];
+async function dbWrites(fn) {
+  if (writesActive >= DB_WRITE_SLOTS) await new Promise((r) => writeQueue.push(r));
+  else writesActive++;
+  try { return await fn(); } finally {
+    const next = writeQueue.shift();
+    if (next) next(); else writesActive--;
+  }
+}
 const MONTH = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
 const MONTHS = { jan: 'January', feb: 'February', mar: 'March', apr: 'April', may: 'May', jun: 'June', jul: 'July', aug: 'August', sep: 'September', oct: 'October', nov: 'November', dec: 'December' };
 const ENRICH = (s) => s.kind === 'movie' || s.kind === 'series' || s.slug === 'pc-games' || s.slug === 'console-games';
@@ -62,7 +75,9 @@ async function collectTitles(section, stats) {
     try {
       const kids = await listDir(section.host, b.href);
       stats.dirs++;
-      for (const k of kids || []) titles.push({ ...k, bucket: b.name });
+      // The root just listed this bucket, so a 404 now is a glitch, not a deletion: don't let it wipe titles.
+      if (kids === null) { complete = false; return; }
+      for (const k of kids) titles.push({ ...k, bucket: b.name });
     } catch (err) {
       complete = false;
       stats.errors++; stats.errorSample ??= err.message;
@@ -192,7 +207,7 @@ export async function syncSection(slug, mode, sectionIds, log = console.log) {
       try {
         const files = e.isDir ? await walkTitle(section.host, e.href, stats) : [{ ...e, relDir: '' }];
         stats.files += files.length;
-        const res = await saveTitle(sectionId, section, e, files, existing.get(e.href));
+        const res = await dbWrites(() => saveTitle(sectionId, section, e, files, existing.get(e.href)));
         stats.relisted++;
         if (res.inserted) stats.titlesNew++;
       } catch (err) {

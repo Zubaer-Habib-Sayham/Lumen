@@ -242,7 +242,11 @@ api.get('/status', ah(async (_req, res) => {
 
 // Manual sync trigger. Open only in local mode; the public phase will put this behind admin auth.
 api.post('/admin/crawl', ah(async (req, res) => {
-  if (config.authMode !== 'off') return res.status(403).json({ error: 'Forbidden' });
+  // Allowed from this machine, or anywhere with the ADMIN_TOKEN (for a deployed instance).
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.ip);
+  const token = process.env.ADMIN_TOKEN;
+  const authed = token && req.get('x-admin-token') === token;
+  if (!(authed || (local && config.authMode === 'off'))) return res.status(403).json({ error: 'Forbidden' });
   const mode = ['quick', 'deep', 'full'].includes(req.query.mode) ? req.query.mode : 'quick';
   if (crawlState.running) return res.status(409).json({ error: 'A sync is already running' });
   runCrawl(mode).then(clearApiCache).catch((e) => console.error('[crawl]', e));

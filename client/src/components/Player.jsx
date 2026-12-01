@@ -29,6 +29,7 @@ const epLabel = (f) => (f.episode != null ? `${f.season != null ? `S${String(f.s
 export default function PlayerHost() {
   const p = usePlayer();
   const video = useRef(null);
+  const lastSaved = useRef(-1);
   const [error, setError] = useState(false);
   const file = p?.files[p.index];
 
@@ -92,7 +93,10 @@ export default function PlayerHost() {
                   const saved = progress.get()[file.id];
                   if (saved && saved.t > 10 && saved.t < e.currentTarget.duration - 20) e.currentTarget.currentTime = saved.t;
                 }}
-                onTimeUpdate={(e) => { if (Math.floor(e.currentTarget.currentTime) % 5 === 0) persist(); }}
+                onTimeUpdate={(e) => {
+                  const s = Math.floor(e.currentTarget.currentTime);
+                  if (s > 0 && s % 5 === 0 && s !== lastSaved.current) { lastSaved.current = s; persist(); }
+                }}
                 onPause={persist}
                 onEnded={() => { persist(); if (p.index < p.files.length - 1) go(1); }}
                 onError={() => setError(true)}

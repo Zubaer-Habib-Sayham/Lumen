@@ -18,34 +18,44 @@ const merge = (...parts) => {
   return Object.keys(out).length ? out : null;
 };
 
+// A provider returning null means "no match". A provider throwing means "couldn't ask" (network,
+// 429): if nothing matched AND something failed, resolve() throws so the title stays pending.
 async function resolve(t) {
+  const errors = [];
+  const ask = async (fn) => { try { return await fn(); } catch (e) { errors.push(e); return null; } };
+  const out = await resolveWith(t, ask);
+  if (!out && errors.length) throw errors[0];
+  return out;
+}
+
+async function resolveWith(t, ask) {
   // "300 Collection" -> look up "300" for artwork, but keep the folder's own title on screen.
   if (t.slug === 'movie-collections') {
-    const m = await resolve({ ...t, slug: null, title: t.title.replace(/\s*collection$/i, '') });
+    const m = await resolveWith({ ...t, slug: null, title: t.title.replace(/\s*collection$/i, '') }, ask);
     return m && { ...m, confidence: Math.min(m.confidence ?? 0.8, 0.8), overview: m.overview ? `Collection starting with ${m.match_title}${m.match_year ? ` (${m.match_year})` : ''}. ${m.overview}` : null };
   }
   const want = { title: t.title, year: t.year, recent: t.recent, kind: t.kind === 'movie' ? 'movie' : t.kind === 'game' ? 'game' : 'series' };
   if (want.kind === 'game') {
-    const st = t.slug === 'pc-games' ? await steam(want).catch(() => null) : null;
+    const st = t.slug === 'pc-games' ? await ask(() => steam(want)) : null;
     if (st) return st;
-    const wiki = await wikipedia(want).catch(() => null);
+    const wiki = await ask(() => wikipedia(want));
     return wiki?.poster ? { provider: 'wikipedia', poster: wiki.poster, overview: wiki.overview, confidence: 0.8 } : null;
   }
   if (config.tmdbKey) {
-    const hit = await tmdb(want).catch(() => null);
+    const hit = await ask(() => tmdb(want));
     if (hit?.overview && hit.poster) return hit;
     // fill any gaps from the keyless sources
-    if (hit) return merge(hit, want.kind === 'series' ? await tvmaze(want).catch(() => null) : await imdb(want).catch(() => null));
+    if (hit) return merge(hit, await ask(() => (want.kind === 'series' ? tvmaze(want) : imdb(want))));
   }
   if (want.kind === 'series') {
-    const maze = await tvmaze(want).catch(() => null);
-    const im = !maze?.poster || !maze ? await imdb(want).catch(() => null) : null;
+    const maze = await ask(() => tvmaze(want));
+    const im = !maze?.poster ? await ask(() => imdb(want)) : null;
     return merge(maze, im);
   }
   // Movies: poster now (IMDb is fast); the plot lane fills the overview from Wikipedia later.
-  const im = await imdb(want).catch(() => null);
+  const im = await ask(() => imdb(want));
   if (im) return im;
-  const wiki = await wikipedia(want).catch(() => null);
+  const wiki = await ask(() => wikipedia(want));
   return wiki ? { provider: 'wikipedia', overview: wiki.overview, poster: wiki.poster, confidence: 0.75 } : null;
 }
 
@@ -60,7 +70,9 @@ async function runPlotLane(log) {
          ORDER BY t.added_at DESC LIMIT 50`);
       if (!rows.length) { await sleep(10 * 60_000); continue; }
       for (const t of rows) {
-        const wiki = await wikipedia({ title: t.match_title || t.title, year: t.match_year || t.year, kind: 'movie' }).catch(() => null);
+        let wiki;
+        try { wiki = await wikipedia({ title: t.match_title || t.title, year: t.match_year || t.year, kind: 'movie' }); }
+        catch (e) { log(`[enrich] plot lane paused: ${e.message}`); await sleep(60_000); break; } // retry later, don't mark tried
         await query(`UPDATE metadata SET overview = coalesce(overview, $2), poster = coalesce(poster, $3), plot_tried = true WHERE title_id = $1`,
           [t.id, wiki?.overview || null, wiki?.poster || null]);
         // Same film in other sections gets the plot too.

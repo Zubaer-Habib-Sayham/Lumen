@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Search } from 'lucide-react';
 import { useSearch } from '../lib/api.js';
@@ -10,9 +10,16 @@ export default function SearchPage() {
   const dq = useDeferredValue(q);
   const { data, isLoading, isFetching } = useSearch(dq, 60);
 
-  useEffect(() => { setQ(params.get('q') || ''); }, [params]);
+  // Only adopt the URL's query when it changed from outside (e.g. the palette's "See all"),
+  // never echo our own debounced write back into the input (that would eat a trailing space).
+  const urlQ = params.get('q') || '';
+  const written = useRef(urlQ);
+  useEffect(() => { if (urlQ !== written.current) { written.current = urlQ; setQ(urlQ); } }, [urlQ]);
   useEffect(() => {
-    const t = setTimeout(() => setParams(q.trim() ? { q: q.trim() } : {}, { replace: true }), 350);
+    const t = setTimeout(() => {
+      written.current = q.trim();
+      setParams(q.trim() ? { q: q.trim() } : {}, { replace: true });
+    }, 350);
     return () => clearTimeout(t);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
