@@ -2,7 +2,6 @@ import { Suspense, useEffect } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router';
 import Navbar from './Navbar.jsx';
 import CommandPalette from './CommandPalette.jsx';
-import PlayerHost from './Player.jsx';
 import Footer from './Footer.jsx';
 import TabBar from './TabBar.jsx';
 import ReachBanner from './ReachBanner.jsx';
@@ -39,7 +38,6 @@ export default function Layout() {
       <TabBar />
       <ReachBanner />
       <CommandPalette />
-      <PlayerHost />
       <ScrollRestoration />
     </div>
   );

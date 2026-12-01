@@ -14,6 +14,7 @@ const SearchPage = lazy(() => import('./pages/SearchPage.jsx'));
 const MyList = lazy(() => import('./pages/MyList.jsx'));
 const StatusPage = lazy(() => import('./pages/StatusPage.jsx'));
 const BrowsePage = lazy(() => import('./pages/BrowsePage.jsx'));
+const WatchPage = lazy(() => import('./pages/WatchPage.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 const queryClient = new QueryClient({
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
       { path: 'g/:group', element: <GroupPage /> },
       { path: 's/:slug', element: <SectionPage /> },
       { path: 't/:id', element: <TitlePage /> },
+      { path: 'watch/:id/:fileId?', element: <WatchPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: 'my', element: <MyList /> },
       { path: 'status', element: <StatusPage /> },

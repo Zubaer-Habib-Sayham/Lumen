@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { motion } from 'motion/react';
 import { Play, Download, Star, Bookmark, BookmarkCheck, ExternalLink, FolderOpen, ListVideo, Clock, HardDrive, Calendar, FileVideo, File as FileIcon } from 'lucide-react';
 import clsx from 'clsx';
@@ -8,7 +8,7 @@ import { useWatchlist, toggleWatchlist, useProgress } from '../lib/store.js';
 import Img from '../components/Img.jsx';
 import Cover from '../components/Cover.jsx';
 import Rail from '../components/Rail.jsx';
-import { openPlayer, CopyButton } from '../components/Player.jsx';
+import CopyButton from '../components/CopyButton.jsx';
 import { bytes, ago, dateLabel, yearText, isPlayable } from '../lib/format.js';
 
 const fmt = new Intl.NumberFormat('en');
@@ -50,9 +50,9 @@ function FileRow({ f, title, files, prog }) {
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {playable && (
-          <button onClick={() => openPlayer(title, files, files.indexOf(f))} className="grid size-9 place-items-center rounded-full bg-white text-black transition hover:scale-105" title="Play">
+          <Link to={`/watch/${title.id}/${f.id}`} className="grid size-9 place-items-center rounded-full bg-white text-black transition hover:scale-105" title="Play">
             <Play className="ml-0.5 size-4 fill-current" />
-          </button>
+          </Link>
         )}
         <a href={f.url} className="grid size-9 place-items-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-white" title="Download"><Download className="size-4" /></a>
         <CopyButton text={f.url} label="" className="hidden size-9 place-items-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-white sm:grid [&>span]:hidden" />
@@ -63,13 +63,11 @@ function FileRow({ f, title, files, prog }) {
 
 export default function TitlePage() {
   const { id } = useParams();
-  const [params, setParams] = useSearchParams();
   const { data: t, isLoading, error } = useTitle(id);
   const list = useWatchlist();
   const prog = useProgress();
   const saved = t && list.some((x) => x.id === t.id);
   const [season, setSeason] = useState(null);
-  const autoplayed = useRef(false);
   const related = useRelated(t?.related);
 
   const groups = useMemo(() => {
@@ -92,15 +90,8 @@ export default function TitlePage() {
   }, [videos, prog]);
 
   useEffect(() => { if (t?.title) document.title = `${t.title} · Lumen`; }, [t?.title]);
-  // New title (not a background refetch of this one): reset the season tab and allow ?play=1 again.
-  useEffect(() => { setSeason(null); autoplayed.current = false; }, [id]);
-  useEffect(() => {
-    if (t && params.get('play') && videos.length && !autoplayed.current) {
-      autoplayed.current = true;
-      openPlayer(t, videos, resume ? videos.indexOf(resume.f) : 0);
-      setParams({}, { replace: true });
-    }
-  }, [t, params, videos, resume, setParams]);
+  // New title (not a background refetch of this one): reset the season tab.
+  useEffect(() => { setSeason(null); }, [id]);
 
   if (error) return <div className="px-8 pt-40 text-center text-zinc-400">{error.status === 404 ? 'This title is no longer on the server.' : error.message} <Link className="text-ember-300" to="/">Go home</Link></div>;
   if (isLoading || !t) return (
@@ -159,11 +150,11 @@ export default function TitlePage() {
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
               {playFile && (
-                <button onClick={() => openPlayer(t, videos, videos.indexOf(playFile))}
+                <Link to={`/watch/${t.id}/${playFile.id}`}
                   className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-6 font-semibold text-black shadow-xl transition hover:scale-[1.03] active:scale-95 sm:flex-none">
                   <Play className="size-5 fill-current" />
                   {resume ? `Resume${resume.f.episode != null ? ` E${resume.f.episode}` : ''}` : 'Play'}
-                </button>
+                </Link>
               )}
               {!isSeries && videos.length === 1 && (
                 <a href={videos[0].url} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white/15 px-6 font-semibold backdrop-blur transition hover:bg-white/25 sm:flex-none">

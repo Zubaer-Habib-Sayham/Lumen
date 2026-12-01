@@ -77,7 +77,7 @@ export default function Hero({ items }) {
             </div>
             {item.overview && <p className="mt-4 line-clamp-3 max-w-xl text-[15px] leading-relaxed text-zinc-300 sm:text-base">{item.overview}</p>}
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link to={`/t/${item.id}?play=1`} className="flex h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black shadow-xl transition hover:scale-[1.03] hover:bg-zinc-100 active:scale-95">
+              <Link to={`/watch/${item.id}`} className="flex h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black shadow-xl transition hover:scale-[1.03] hover:bg-zinc-100 active:scale-95">
                 <Play className="size-5 fill-current" /> Play
               </Link>
               <Link to={`/t/${item.id}`} className="flex h-12 items-center gap-2 rounded-full bg-white/15 px-6 font-semibold text-white backdrop-blur-md transition hover:bg-white/25">
