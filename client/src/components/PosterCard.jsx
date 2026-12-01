@@ -27,7 +27,7 @@ function PosterCard({ item, className, showSection = false, change }) {
       onFocus={() => qc.prefetchQuery(titleQuery(item.id))}
       className={clsx('group/card block outline-none', className)}
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-ink-800 ring-1 ring-white/[.06] transition duration-300 ease-out-expo group-hover/card:-translate-y-1 group-hover/card:shadow-[0_18px_40px_-12px_rgba(0,0,0,.8),0_0_0_1px_rgba(255,138,107,.35)] group-focus-visible/card:ring-2 group-focus-visible/card:ring-ember-400">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-ink-800 sm:rounded-2xl ring-1 ring-white/[.06] transition duration-300 ease-out-expo group-hover/card:-translate-y-1 group-hover/card:shadow-[0_18px_40px_-12px_rgba(0,0,0,.8),0_0_0_1px_rgba(255,138,107,.35)] group-focus-visible/card:ring-2 group-focus-visible/card:ring-ember-400">
         <Img
           src={item.poster}
           alt={item.title}
@@ -39,7 +39,9 @@ function PosterCard({ item, className, showSection = false, change }) {
         <div className="absolute left-2 top-2 flex flex-wrap gap-1">
           {badge && (
             <span className={clsx('rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide shadow-lg',
-              badge === 'NEW' ? 'bg-ember text-black' : 'bg-white text-black')}>{badge}</span>
+              badge === 'NEW' ? 'bg-ember text-black' : 'bg-white text-black')}>
+              {badge === 'NEW' ? 'NEW' : <><span className="sm:hidden">NEW EP</span><span className="hidden sm:inline">NEW EPISODES</span></>}
+            </span>
           )}
         </div>
         {q && (
@@ -57,9 +59,9 @@ function PosterCard({ item, className, showSection = false, change }) {
           ) : null}
         </div>
       </div>
-      <div className="mt-2.5 px-0.5">
-        <div className="line-clamp-1 text-[13.5px] font-medium text-zinc-100 transition group-hover/card:text-white">{item.title}</div>
-        <div className="mt-0.5 line-clamp-1 text-xs text-zinc-500">
+      <div className="mt-2 px-0.5 sm:mt-2.5">
+        <div className="line-clamp-1 text-[12.5px] font-medium text-zinc-100 transition group-hover/card:text-white sm:text-[13.5px]">{item.title}</div>
+        <div className="mt-0.5 line-clamp-1 text-[11px] text-zinc-500 sm:text-xs">
           {[showSection ? item.section_name : null, year, item.kind === 'series' && item.season_count > 1 ? `${item.season_count} seasons` : null]
             .filter(Boolean).join(' · ') || item.section_name}
         </div>

@@ -39,7 +39,7 @@ export default function StatusPage() {
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Sync status</h1>
           <p className="mt-2 text-zinc-400">Lumen keeps a live copy of the B.net servers: quick check every 10 minutes, deep check every 6 hours, full re-sync weekly.</p>
         </div>
-        <div className="flex gap-2">
+        <div className={clsx('flex gap-2', s.static && 'hidden')}>
           {['quick', 'deep', 'full'].map((m) => (
             <button key={m} disabled={s.crawl.running} onClick={() => sync(m)}
               className="flex h-10 items-center gap-2 rounded-full bg-white/[.07] px-4 text-sm font-medium capitalize transition hover:bg-white/[.14] disabled:opacity-40">
@@ -53,7 +53,9 @@ export default function StatusPage() {
       <div className={clsx('mt-8 flex items-center gap-3 rounded-2xl border px-5 py-4', s.crawl.running ? 'border-ember-500/30 bg-ember-500/10' : 'border-emerald-500/20 bg-emerald-500/5')}>
         {s.crawl.running ? <Loader2 className="size-5 animate-spin text-ember-400" /> : <CheckCircle2 className="size-5 text-emerald-400" />}
         <div className="text-sm">
-          {s.crawl.running
+          {s.static
+            ? <>Library snapshot updated <b>{ago(s.generatedAt)}</b>. New uploads appear here automatically.</>
+            : s.crawl.running
             ? <>Running a <b>{s.crawl.mode}</b> sync, started {ago(s.crawl.startedAt)}{s.crawl.current.length ? <> · working on {s.crawl.current.slice(0, 4).join(', ')}{s.crawl.current.length > 4 ? ` +${s.crawl.current.length - 4}` : ''}</> : null}</>
             : <>Idle. {s.runs[0]?.finished_at ? <>Last sync ({s.runs[0].mode}) finished {ago(s.runs[0].finished_at)}.</> : null}</>}
         </div>

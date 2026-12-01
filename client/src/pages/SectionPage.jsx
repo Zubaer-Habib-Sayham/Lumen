@@ -77,14 +77,14 @@ export default function SectionPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/80 to-ink-950/40" />
           <div className="grain absolute inset-0" />
         </div>
-        <div className="relative mx-auto max-w-[1800px] px-4 pb-8 pt-16 sm:px-8 sm:pt-24">
+        <div className="relative mx-auto max-w-[1800px] px-4 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-24">
           {metaLoading ? <div className="skeleton h-14 w-80 rounded-xl" /> : (
             <>
               <div className="flex items-center gap-2 text-sm font-medium text-zinc-400">
                 <Icon className="size-4" /> <Link to={`/g/${s.grp}`} className="capitalize hover:text-white">{s.grp === 'apps' ? 'Apps & Learning' : s.grp}</Link>
               </div>
-              <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-6xl">{s.name}</h1>
-              <p className="mt-2 text-lg text-zinc-400">{s.tagline}</p>
+              <h1 className="mt-2 font-display text-[32px] font-bold leading-tight tracking-tight sm:text-6xl">{s.name}</h1>
+              <p className="mt-1 text-zinc-400 sm:mt-2 sm:text-lg">{s.tagline}</p>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-400">
                 <span><b className="font-semibold text-white tabular-nums">{fmt.format(s.title_count)}</b> titles</span>
                 <span><b className="font-semibold text-white">{bytes(s.total_size)}</b> on the server</span>
@@ -96,13 +96,13 @@ export default function SectionPage() {
         </div>
       </header>
 
-      <div className="sticky top-16 z-20 border-y border-white/[.06] bg-ink-950/85 backdrop-blur-xl">
+      <div className="z-20 border-y border-white/[.06] bg-ink-950/85 backdrop-blur-xl sm:sticky sm:top-16">
         <div className="mx-auto max-w-[1800px] space-y-2.5 px-4 py-3 sm:px-8">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${s?.name || ''}…`}
-                className="h-9 w-56 rounded-full border border-white/10 bg-white/[.04] pl-9 pr-8 text-sm placeholder:text-zinc-500 focus:border-white/25 focus:outline-none sm:w-72" />
+                className="h-10 w-full rounded-full border border-white/10 bg-white/[.04] pl-9 pr-8 text-[15px] placeholder:text-zinc-500 focus:border-white/25 focus:outline-none sm:h-9 sm:w-72 sm:text-sm" />
               {q && <button onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"><X className="size-4" /></button>}
             </div>
             <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/[.03] p-1">

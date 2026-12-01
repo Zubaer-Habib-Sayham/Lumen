@@ -4,6 +4,8 @@ import Navbar from './Navbar.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import PlayerHost from './Player.jsx';
 import Footer from './Footer.jsx';
+import TabBar from './TabBar.jsx';
+import ReachBanner from './ReachBanner.jsx';
 
 function PageFallback() {
   return (
@@ -19,7 +21,7 @@ function PageFallback() {
 export default function Layout() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const names = { '/': 'Home', '/new': 'New & Today', '/my': 'My List', '/status': 'Status', '/search': 'Search' };
+    const names = { '/': 'Home', '/new': 'New & Today', '/my': 'My List', '/status': 'Status', '/search': 'Search', '/browse': 'Browse' };
     if (names[pathname]) document.title = `${names[pathname]} · Lumen`;
   }, [pathname]);
 
@@ -32,6 +34,10 @@ export default function Layout() {
         </Suspense>
       </main>
       <Footer />
+      {/* room for the phone tab bar */}
+      <div className="h-[calc(64px+env(safe-area-inset-bottom))] xl:hidden" />
+      <TabBar />
+      <ReachBanner />
       <CommandPalette />
       <PlayerHost />
       <ScrollRestoration />

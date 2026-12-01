@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { motion } from 'motion/react';
 import { Play, Download, Star, Bookmark, BookmarkCheck, ExternalLink, FolderOpen, ListVideo, Clock, HardDrive, Calendar, FileVideo, File as FileIcon } from 'lucide-react';
 import clsx from 'clsx';
-import { useTitle } from '../lib/api.js';
+import { useTitle, useRelated } from '../lib/api.js';
 import { useWatchlist, toggleWatchlist, useProgress } from '../lib/store.js';
 import Img from '../components/Img.jsx';
 import Cover from '../components/Cover.jsx';
@@ -70,6 +70,7 @@ export default function TitlePage() {
   const saved = t && list.some((x) => x.id === t.id);
   const [season, setSeason] = useState(null);
   const autoplayed = useRef(false);
+  const related = useRelated(t?.related);
 
   const groups = useMemo(() => {
     const m = new Map();
@@ -127,15 +128,23 @@ export default function TitlePage() {
           <div className="grain absolute inset-0" />
         </div>
 
-        <div className="relative mx-auto flex max-w-[1800px] flex-col gap-8 px-4 pb-12 pt-28 sm:px-8 md:flex-row md:items-end md:pt-40">
+        <div className="relative mx-auto flex max-w-[1800px] flex-col gap-8 px-4 pb-10 pt-24 sm:px-8 md:flex-row md:items-end md:pb-12 md:pt-40">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-            className="w-40 shrink-0 overflow-hidden rounded-3xl shadow-2xl shadow-black/70 ring-1 ring-white/10 sm:w-56 lg:w-64">
+            className="hidden w-56 shrink-0 overflow-hidden rounded-3xl shadow-2xl shadow-black/70 ring-1 ring-white/10 md:block lg:w-64">
             <Img src={t.poster} alt={t.title} priority className="aspect-[2/3]" fallback={<div className="aspect-[2/3]"><Cover title={t.title} kind={t.kind} year={year} /></div>} />
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.05 }} className="min-w-0 flex-1">
-            <Link to={`/s/${t.section}`} className="text-sm font-semibold text-ember-300 hover:text-ember-400">{t.section_name}</Link>
-            <h1 className="mt-1 font-display text-4xl font-bold leading-[1.02] tracking-tight text-balance sm:text-6xl">{t.title}</h1>
+            <div className="flex items-end gap-4">
+              {/* phones: compact poster beside the title so Play stays above the fold */}
+              <div className="w-[88px] shrink-0 overflow-hidden rounded-2xl shadow-xl shadow-black/60 ring-1 ring-white/10 md:hidden">
+                <Img src={t.poster} alt="" priority className="aspect-[2/3]" fallback={<div className="aspect-[2/3]"><Cover title={t.title} kind={t.kind} compact /></div>} />
+              </div>
+              <div className="min-w-0">
+                <Link to={`/s/${t.section}`} className="text-sm font-semibold text-ember-300 hover:text-ember-400">{t.section_name}</Link>
+                <h1 className="mt-1 font-display text-[28px] font-bold leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">{t.title}</h1>
+              </div>
+            </div>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300">
               {t.rating ? <span className="flex items-center gap-1.5 font-semibold text-white"><Star className="size-4 fill-gold-400 text-gold-400" />{Number(t.rating).toFixed(1)}{t.votes ? <span className="font-normal text-zinc-500">({fmt.format(t.votes)})</span> : null}</span> : null}
               {year && <span className="flex items-center gap-1.5"><Calendar className="size-4 text-zinc-500" />{year}</span>}
@@ -147,6 +156,27 @@ export default function TitlePage() {
               {t.qualities?.map((q) => <span key={q} className={clsx('rounded-md px-2 py-0.5 text-xs font-bold', q === '4K' ? 'bg-gold-400 text-black' : 'bg-white/10 text-white ring-1 ring-white/15')}>{q}</span>)}
               {t.tags?.filter((x) => !t.qualities?.includes(x)).map((x) => <span key={x} className="rounded-md bg-white/5 px-2 py-0.5 text-xs font-medium text-zinc-300 ring-1 ring-white/10">{x}</span>)}
               {t.genres?.map((g) => <Link key={g} to={`/s/${t.section}?genre=${encodeURIComponent(g)}`} className="rounded-full bg-white/[.06] px-3 py-0.5 text-xs text-zinc-300 hover:bg-white/15">{g}</Link>)}
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
+              {playFile && (
+                <button onClick={() => openPlayer(t, videos, videos.indexOf(playFile))}
+                  className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-6 font-semibold text-black shadow-xl transition hover:scale-[1.03] active:scale-95 sm:flex-none">
+                  <Play className="size-5 fill-current" />
+                  {resume ? `Resume${resume.f.episode != null ? ` E${resume.f.episode}` : ''}` : 'Play'}
+                </button>
+              )}
+              {!isSeries && videos.length === 1 && (
+                <a href={videos[0].url} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white/15 px-6 font-semibold backdrop-blur transition hover:bg-white/25 sm:flex-none">
+                  <Download className="size-5" /> Download <span className="hidden text-sm font-normal text-white/60 sm:inline">{bytes(videos[0].size)}</span>
+                </a>
+              )}
+              <button onClick={() => toggleWatchlist(t)}
+                className={clsx('flex h-12 items-center gap-2 rounded-full px-5 font-semibold transition', saved ? 'bg-ember-500/20 text-ember-300 ring-1 ring-ember-500/40' : 'bg-white/10 hover:bg-white/20')}>
+                {saved ? <BookmarkCheck className="size-5" /> : <Bookmark className="size-5" />} {saved ? 'In My List' : 'My List'}
+              </button>
+              <a href={t.url} target="_blank" rel="noreferrer" title="Open the original folder"
+                className="grid size-12 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"><FolderOpen className="size-5" /></a>
+              {t.imdb_id && <a href={`https://www.imdb.com/title/${t.imdb_id}/`} target="_blank" rel="noreferrer" className="flex h-12 items-center gap-1.5 rounded-full bg-[#f5c518] px-4 text-sm font-black text-black">IMDb <ExternalLink className="size-3.5" /></a>}
             </div>
             {t.overview && <p className="mt-5 max-w-3xl text-[15px] leading-relaxed text-zinc-300">{t.overview}</p>}
             {t.cast_names && <p className="mt-3 text-sm text-zinc-500"><span className="text-zinc-400">Starring</span> {t.cast_names}</p>}
@@ -171,27 +201,6 @@ export default function TitlePage() {
               </div>
             )}
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              {playFile && (
-                <button onClick={() => openPlayer(t, videos, videos.indexOf(playFile))}
-                  className="flex h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black shadow-xl transition hover:scale-[1.03] active:scale-95">
-                  <Play className="size-5 fill-current" />
-                  {resume ? `Resume${resume.f.episode != null ? ` E${resume.f.episode}` : ''}` : 'Play'}
-                </button>
-              )}
-              {!isSeries && videos.length === 1 && (
-                <a href={videos[0].url} className="flex h-12 items-center gap-2 rounded-full bg-white/15 px-6 font-semibold backdrop-blur transition hover:bg-white/25">
-                  <Download className="size-5" /> Download <span className="text-sm font-normal text-white/60">{bytes(videos[0].size)}</span>
-                </a>
-              )}
-              <button onClick={() => toggleWatchlist(t)}
-                className={clsx('flex h-12 items-center gap-2 rounded-full px-5 font-semibold transition', saved ? 'bg-ember-500/20 text-ember-300 ring-1 ring-ember-500/40' : 'bg-white/10 hover:bg-white/20')}>
-                {saved ? <BookmarkCheck className="size-5" /> : <Bookmark className="size-5" />} {saved ? 'In My List' : 'My List'}
-              </button>
-              <a href={t.url} target="_blank" rel="noreferrer" title="Open the original folder"
-                className="grid size-12 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"><FolderOpen className="size-5" /></a>
-              {t.imdb_id && <a href={`https://www.imdb.com/title/${t.imdb_id}/`} target="_blank" rel="noreferrer" className="flex h-12 items-center gap-1.5 rounded-full bg-[#f5c518] px-4 text-sm font-black text-black">IMDb <ExternalLink className="size-3.5" /></a>}
-            </div>
             <p className="mt-4 text-xs text-zinc-500">Added to the server {dateLabel(t.added_at)}{t.latest_file_at && t.kind !== 'movie' ? ` · last updated ${ago(t.latest_file_at)}` : ''}</p>
           </motion.div>
         </div>
@@ -224,8 +233,8 @@ export default function TitlePage() {
         </div>
       </section>
 
-      {t.related?.length > 0 && (
-        <div className="mt-16"><Rail title="More like this" items={t.related} href={`/s/${t.section}`} /></div>
+      {related.length > 0 && (
+        <div className="mt-16"><Rail title="More like this" items={related} href={`/s/${t.section}`} /></div>
       )}
     </div>
   );

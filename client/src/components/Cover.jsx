@@ -11,7 +11,7 @@ export default function Cover({ title = '', kind = 'movie', year, className, com
   const Icon = KIND_ICONS[kind] || Film;
   return (
     <div
-      className={clsx('grain relative flex size-full flex-col justify-between overflow-hidden', compact ? 'p-2.5' : 'p-4', className)}
+      className={clsx('grain relative flex size-full flex-col justify-between overflow-hidden', compact ? 'p-2.5' : 'p-2.5 sm:p-4', className)}
       style={{
         background: `radial-gradient(120% 80% at 15% 10%, hsl(${h} 70% 42% / .95), transparent 60%),
                      radial-gradient(90% 70% at 90% 95%, hsl(${h2} 75% 38% / .9), transparent 65%),
@@ -21,7 +21,7 @@ export default function Cover({ title = '', kind = 'movie', year, className, com
       <Icon className={clsx('text-white/70', compact ? 'size-4' : 'size-5')} strokeWidth={1.75} />
       <Icon className="pointer-events-none absolute -right-6 top-1/4 size-32 text-white/[.07]" strokeWidth={1} />
       <div className="relative">
-        <div className={clsx('font-display font-semibold leading-[1.05] text-white drop-shadow', compact ? 'line-clamp-3 text-sm' : 'line-clamp-4 text-lg')}>
+        <div className={clsx('font-display font-semibold leading-[1.05] text-white drop-shadow', compact ? 'line-clamp-3 text-sm' : 'line-clamp-4 text-[13px] sm:text-lg')}>
           {title}
         </div>
         {year && <div className="mt-1 text-xs font-medium text-white/60">{year}</div>}

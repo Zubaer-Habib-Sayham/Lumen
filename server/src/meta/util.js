@@ -1,5 +1,6 @@
 import { Agent, fetch } from 'undici';
 import { normalize } from '../crawler/parse.js';
+import { decodeHtml } from '../crawler/listing.js';
 
 const dispatcher = new Agent({ keepAliveTimeout: 30_000, connections: 8 });
 const UA = 'Lumen/0.1 (personal media index; Node.js)';
@@ -74,4 +75,4 @@ export function score(want, gotTitle, gotYear) {
   return Math.max(0, Math.min(1, s));
 }
 
-export const stripHtml = (s) => (s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+export const stripHtml = (s) => decodeHtml((s || '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();

@@ -3,8 +3,11 @@ dist/
 .env
 .env.*
 !.env.example
+!client/.env.static
 *.log
 .DS_Store
 server/cache/
 coverage/
 .vite/
+dist-static/
+.publish/

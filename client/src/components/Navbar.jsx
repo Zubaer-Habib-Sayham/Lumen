@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { Search, Bookmark, Activity, Menu, X, Sparkles, Film, Tv, Trophy, Gamepad2, GraduationCap, ChevronDown } from 'lucide-react';
+import { Search, Bookmark, Activity, Sparkles, Film, Tv, Trophy, Gamepad2, GraduationCap, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import Logo from './Logo.jsx';
 import { useMeta, useHome } from '../lib/api.js';
@@ -59,7 +59,6 @@ export default function Navbar() {
   const { data: home } = useHome();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(null);
-  const [mobile, setMobile] = useState(false);
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -68,7 +67,7 @@ export default function Navbar() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  useEffect(() => { setMobile(false); setMenu(null); }, [pathname]);
+  useEffect(() => { setMenu(null); }, [pathname]);
 
   const todayCount = home?.todayCount || 0;
 
@@ -96,39 +95,15 @@ export default function Navbar() {
             <span className="hidden whitespace-nowrap sm:inline">Search everything</span>
             <kbd className="hidden rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 font-sans text-[10px] text-zinc-500 sm:inline">Ctrl K</kbd>
           </button>
-          <NavLink to="/my" title="My List" className={({ isActive }) => clsx('grid size-10 place-items-center rounded-full transition hover:bg-white/[.07]', isActive ? 'text-white' : 'text-zinc-400')}>
+          <NavLink to="/my" title="My List" className={({ isActive }) => clsx('hidden size-10 place-items-center xl:grid rounded-full transition hover:bg-white/[.07]', isActive ? 'text-white' : 'text-zinc-400')}>
             <Bookmark className="size-[18px]" />
           </NavLink>
           <NavLink to="/status" title="Sync status" className={({ isActive }) => clsx('hidden size-10 place-items-center rounded-full transition hover:bg-white/[.07] sm:grid', isActive ? 'text-white' : 'text-zinc-400')}>
             <Activity className="size-[18px]" />
           </NavLink>
-          <button className="grid size-10 place-items-center rounded-full text-zinc-300 hover:bg-white/[.07] xl:hidden" onClick={() => setMobile((v) => !v)} aria-label="Menu">
-            {mobile ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
         </div>
       </div>
 
-      <AnimatePresence>
-        {mobile && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            className="glass overflow-hidden border-t border-white/[.06] xl:hidden">
-            <div className="max-h-[75dvh] overflow-y-auto px-4 pb-6 pt-2">
-              <Link to="/new" className="flex items-center gap-2 rounded-xl px-3 py-3 font-medium"><Sparkles className="size-4 text-ember-400" /> New &amp; Today</Link>
-              {meta?.groups.map((g) => {
-                const Icon = GROUP_ICONS[g.id];
-                return (
-                  <div key={g.id} className="mt-3">
-                    <Link to={`/g/${g.id}`} className="flex items-center gap-2 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-zinc-500"><Icon className="size-3.5" />{g.name}</Link>
-                    <div className="mt-1 grid grid-cols-2 gap-1">
-                      {g.sections.map((s) => <Link key={s.slug} to={`/s/${s.slug}`} className="rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-white/5">{s.name}</Link>)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </header>
   );
 }

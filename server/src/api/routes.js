@@ -52,7 +52,8 @@ api.get('/home', ah(async (_req, res) => {
     const hero = (await query(
       `SELECT ${CARD}, m.overview ${FROM}
        WHERE s.kind IN ('movie','series') AND m.poster IS NOT NULL AND m.overview IS NOT NULL
-       ORDER BY (m.backdrop IS NOT NULL) DESC, greatest(t.added_at, coalesce(t.latest_file_at, t.added_at)) DESC LIMIT 8`)).rows;
+       ORDER BY (greatest(t.added_at, coalesce(t.latest_file_at, t.added_at)) > now() - interval '14 days') DESC,
+         (m.backdrop IS NOT NULL) DESC, greatest(t.added_at, coalesce(t.latest_file_at, t.added_at)) DESC LIMIT 8`)).rows;
     const today = (await query(
       `SELECT ${CARD} ${FROM} WHERE t.added_at >= ${TODAY} ORDER BY t.added_at DESC, t.id DESC LIMIT 40`)).rows;
     const latest = today.length >= 6 ? [] : (await query(

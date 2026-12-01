@@ -71,4 +71,8 @@ app.listen(config.port, () => {
   console.log(`[api] ${config.appName} API on http://localhost:${config.port}`);
   if (config.crawlEnabled) startScheduler();
   if (config.enrichEnabled) startEnricher();
+  if (/^(1|true|yes|on)$/i.test(process.env.PUBLISH_ENABLED || '')) {
+    // Keep the public GitHub Pages site in step with this machine's copy of the library.
+    import('./publish.js').then(({ startPublisher }) => startPublisher({ minGapMin: Number(process.env.PUBLISH_EVERY_MIN || 20) }));
+  }
 });

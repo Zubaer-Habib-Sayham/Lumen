@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { X, SkipForward, SkipBack, Download, Copy, Check, AlertTriangle } from 'lucide-react';
 import { progress, saveProgress } from '../lib/store.js';
 import { isPlayable } from '../lib/format.js';
+import { useReach } from '../lib/reach.js';
 
 // Global player state: openPlayer(title, files, index) from anywhere.
 let state = null;
@@ -30,6 +31,7 @@ export default function PlayerHost() {
   const p = usePlayer();
   const video = useRef(null);
   const lastSaved = useRef(-1);
+  const reach = useReach();
   const [error, setError] = useState(false);
   const file = p?.files[p.index];
 
@@ -69,11 +71,20 @@ export default function PlayerHost() {
             <button onClick={() => { persist(); closePlayer(); }} className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Close player"><X className="size-5" /></button>
           </div>
           <div className="relative flex flex-1 items-center justify-center">
-            {error ? (
+            {error || reach === 'blocked' ? (
               <div className="max-w-md px-6 text-center">
                 <AlertTriangle className="mx-auto size-10 text-gold-400" />
-                <h3 className="mt-4 font-display text-xl font-semibold">Your browser can't play this file</h3>
-                <p className="mt-2 text-sm text-zinc-400">Some files use codecs browsers don't support. Download it, or copy the link into VLC (Media → Open Network Stream).</p>
+                {reach === 'blocked' ? (
+                  <>
+                    <h3 className="mt-4 font-display text-xl font-semibold">The B.net server isn't reachable from here</h3>
+                    <p className="mt-2 text-sm text-zinc-400">Its files only stream on Bangladeshi ISPs connected to BDIX. On one of those networks this plays instantly, at full speed.</p>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="mt-4 font-display text-xl font-semibold">Your browser can't play this file</h3>
+                    <p className="mt-2 text-sm text-zinc-400">Some files use codecs browsers don't support. Download it, or copy the link into VLC (Media → Open Network Stream).</p>
+                  </>
+                )}
                 <div className="mt-6 flex justify-center gap-3">
                   <a href={file.url} className="flex h-11 items-center gap-2 rounded-full bg-white px-5 font-semibold text-black"><Download className="size-4" />Download</a>
                   <CopyButton text={file.url} className="flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 font-semibold hover:bg-white/20" />

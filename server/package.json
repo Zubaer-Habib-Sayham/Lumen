@@ -10,7 +10,9 @@
     "migrate": "node --env-file-if-exists=.env src/cli.js migrate",
     "crawl": "node --env-file-if-exists=.env src/cli.js crawl",
     "enrich": "node --env-file-if-exists=.env src/cli.js enrich",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "export": "node --env-file-if-exists=.env src/cli.js export",
+    "publish": "node --env-file-if-exists=.env src/cli.js publish"
   },
   "dependencies": {
     "compression": "^1.7.5",

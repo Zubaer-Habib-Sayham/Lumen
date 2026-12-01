@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useParams, Link } from 'react-router';
-import { useMeta, useSectionTitles } from '../lib/api.js';
+import { useMeta, useSectionPreview } from '../lib/api.js';
 import Rail from '../components/Rail.jsx';
 import { GROUP_ICONS } from '../components/Navbar.jsx';
 import { bytes } from '../lib/format.js';
@@ -15,8 +15,8 @@ const BLURB = {
 };
 
 function SectionRail({ section }) {
-  const q = useSectionTitles(section.slug, { sort: 'new', limit: 24 });
-  const items = q.data?.pages[0]?.items || [];
+  const q = useSectionPreview(section.slug);
+  const items = q.items;
   if (!q.isLoading && !items.length) return null;
   return <Rail title={section.name} subtitle={`${fmt.format(section.title_count)} titles · ${section.tagline || ''}`} href={`/s/${section.slug}`} items={items} loading={q.isLoading} />;
 }

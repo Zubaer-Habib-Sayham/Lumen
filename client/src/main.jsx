@@ -13,6 +13,7 @@ const TitlePage = lazy(() => import('./pages/TitlePage.jsx'));
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'));
 const MyList = lazy(() => import('./pages/MyList.jsx'));
 const StatusPage = lazy(() => import('./pages/StatusPage.jsx'));
+const BrowsePage = lazy(() => import('./pages/BrowsePage.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 const queryClient = new QueryClient({
@@ -33,10 +34,11 @@ const router = createBrowserRouter([
       { path: 'search', element: <SearchPage /> },
       { path: 'my', element: <MyList /> },
       { path: 'status', element: <StatusPage /> },
+      { path: 'browse', element: <BrowsePage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
-]);
+], { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' });
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

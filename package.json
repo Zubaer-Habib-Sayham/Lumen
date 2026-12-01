@@ -13,7 +13,10 @@
     "migrate": "npm run migrate -w server",
     "crawl": "npm run crawl -w server --",
     "enrich": "npm run enrich -w server --",
-    "setup:db": "powershell -ExecutionPolicy Bypass -File scripts/setup-db.ps1"
+    "setup:db": "powershell -ExecutionPolicy Bypass -File scripts/setup-db.ps1",
+    "build:static": "npm run build:static -w client",
+    "export": "npm run export -w server --",
+    "publish:site": "npm run publish -w server --"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

@@ -3,7 +3,9 @@ import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { Play, Info, Star } from 'lucide-react';
 import clsx from 'clsx';
-import { yearText, ago } from '../lib/format.js';
+import { yearText, ago, isFresh } from '../lib/format.js';
+
+const lastChange = (t) => (t.latest_file_at && new Date(t.latest_file_at) > new Date(t.added_at) ? t.latest_file_at : t.added_at);
 import { topQuality } from './PosterCard.jsx';
 
 const ROTATE_MS = 8000;
@@ -43,7 +45,13 @@ export default function Hero({ items }) {
   const q = topQuality(item.qualities);
 
   return (
-    <section className="relative h-[78svh] min-h-[520px] w-full overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <motion.section className="relative h-[78svh] min-h-[520px] w-full touch-pan-y overflow-hidden"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onPanEnd={(_e, info) => {
+        // swipe between slides on touch screens
+        if (Math.abs(info.offset.x) < 50 || Math.abs(info.offset.x) < Math.abs(info.offset.y)) return;
+        setI((x) => (x + (info.offset.x < 0 ? 1 : items.length - 1)) % items.length);
+      }}>
       <AnimatePresence initial={false}>
         <Backdrop item={item} priority={i === 0} />
       </AnimatePresence>
@@ -56,9 +64,9 @@ export default function Hero({ items }) {
           <motion.div key={item.id} className="max-w-2xl"
             initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
             <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold">
-              <span className="bg-ember rounded-full px-2.5 py-1 text-black">Fresh on the server</span>
+              <span className="bg-ember rounded-full px-2.5 py-1 text-black">{isFresh(lastChange(item), 24 * 7) ? 'Fresh on the server' : 'Featured'}</span>
               <Link to={`/s/${item.section}`} className="rounded-full bg-white/10 px-2.5 py-1 text-white/90 backdrop-blur hover:bg-white/20">{item.section_name}</Link>
-              <span className="text-white/60">added {ago(item.added_at)}</span>
+              <span className="text-white/60">{item.kind !== 'movie' && item.latest_file_at && new Date(item.latest_file_at) > new Date(item.added_at) ? `updated ${ago(item.latest_file_at)}` : `added ${ago(item.added_at)}`}</span>
             </div>
             <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight text-balance drop-shadow-2xl sm:text-6xl lg:text-7xl">{item.title}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-300">
@@ -81,7 +89,7 @@ export default function Hero({ items }) {
       </div>
 
       {items.length > 1 && (
-        <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 gap-1.5 sm:left-auto sm:right-8 sm:translate-x-0">
+        <div className="absolute bottom-14 left-1/2 flex -translate-x-1/2 gap-1.5 sm:bottom-8 sm:left-auto sm:right-8 sm:translate-x-0">
           {items.map((it, k) => (
             <button key={it.id} onClick={() => setI(k)} aria-label={`Show ${it.title}`}
               className={clsx('relative h-1.5 overflow-hidden rounded-full bg-white/20 transition-all duration-500', k === i ? 'w-10' : 'w-4 hover:bg-white/40')}>
@@ -93,6 +101,6 @@ export default function Hero({ items }) {
           ))}
         </div>
       )}
-    </section>
+    </motion.section>
   );
 }

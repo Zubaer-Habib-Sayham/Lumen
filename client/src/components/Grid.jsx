@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import PosterCard, { PosterSkeleton } from './PosterCard.jsx';
 
-export const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-4 gap-y-7 sm:grid-cols-[repeat(auto-fill,minmax(158px,1fr))] sm:gap-x-5';
+export const GRID = 'grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(158px,1fr))] sm:gap-x-5 sm:gap-y-7';
 
 export default function Grid({ items, loading, skeletons = 18, showSection, onEnd, hasMore, className }) {
   const sentinel = useRef(null);

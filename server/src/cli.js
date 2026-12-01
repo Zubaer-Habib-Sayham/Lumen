@@ -24,6 +24,21 @@ try {
       left -= n;
       console.log(`[enrich] ${enrichState.done} matched, ${enrichState.missed} unmatched, ${await pendingCount()} queued`);
     }
+  } else if (cmd === 'publish') {
+    const { publish } = await import('./publish.js');
+    console.log(await publish({ force: args.includes('--force'), dry: args.includes('--dry') }));
+  } else if (cmd === 'preview') {
+    // Serve the assembled public site locally at http://localhost:4173/Lumen/ (as GitHub Pages would)
+    const { default: express } = await import('express');
+    const { sitePath } = await import('./publish.js');
+    const app = express();
+    app.use('/Lumen', express.static(sitePath));
+    app.use('/Lumen', (_req, res) => res.status(404).sendFile('404.html', { root: sitePath }));
+    await new Promise(() => app.listen(4173, () => console.log('preview on http://localhost:4173/Lumen/')));
+  } else if (cmd === 'export') {
+    const { exportStatic } = await import('./export.js');
+    const out = flag('out') || 'dist-static';
+    console.log(await exportStatic(out));
   } else if (cmd !== 'migrate') {
     console.log('usage: cli.js migrate | crawl [quick|deep|full] [--only a,b] | enrich [--limit N]');
   }
