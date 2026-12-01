@@ -1,6 +1,6 @@
-# Reelhouse — a fast, beautiful front-end for the B.net (FTPBD) media servers
+# Lumen — a fast, beautiful front-end for the B.net (FTPBD) media servers
 
-> Working name: **Reelhouse** (one config value, easy to rename).
+> Name: **Lumen** (one config value, easy to rename).
 > Stack: **P**ostgreSQL · **E**xpress · **R**eact · **N**ode — nothing else required to run it.
 
 ---
@@ -146,7 +146,7 @@ Dark, cinematic, poster-first. Smooth, but never at the cost of speed.
 - **Invite-only accounts** for friends & family (`AUTH_MODE=invite`): invite codes, hashed passwords, httpOnly sessions; per-user watchlist and progress. Schema is there from day one.
 - Security middleware from day one: helmet, CORS allow-list, rate-limit on `/api`.
 - Deploy target: one small VPS / home server with Docker Compose (Postgres + API serving the built SPA) behind Caddy (auto-HTTPS).
-- Remember: the source servers are BDIX. Viewers outside BDIX-connected ISPs won't be able to play files even if the site is public. Reelhouse is an index + player that links to the files; it does not host or relay them.
+- Remember: the source servers are BDIX. Viewers outside BDIX-connected ISPs won't be able to play files even if the site is public. Lumen is an index + player that links to the files; it does not host or relay them.
 
 ## 9. Build order (each step = a commit, pushed to GitHub)
 

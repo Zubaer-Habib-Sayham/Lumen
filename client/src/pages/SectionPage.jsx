@@ -56,7 +56,7 @@ export default function SectionPage() {
     }, { replace: true }), 300);
     return () => clearTimeout(t);
   }, [q, setParams]);
-  useEffect(() => { if (data?.section) document.title = `${data.section.name} · Reelhouse`; }, [data]);
+  useEffect(() => { if (data?.section) document.title = `${data.section.name} · Lumen`; }, [data]);
 
   if (error?.status === 404) return <div className="px-8 pt-40 text-center text-zinc-400">This section doesn't exist. <Link className="text-ember-300" to="/">Go home</Link></div>;
   const s = data?.section;

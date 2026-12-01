@@ -2,7 +2,7 @@
 const bool = (v, d) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
 
 export const config = {
-  appName: 'Reelhouse',
+  appName: 'Lumen',
   port: Number(process.env.PORT || 4000),
   databaseUrl: process.env.DATABASE_URL,
   tmdbKey: (process.env.TMDB_API_KEY || '').trim(),

@@ -20,7 +20,7 @@ export default function Layout() {
   const { pathname } = useLocation();
   useEffect(() => {
     const names = { '/': 'Home', '/new': 'New & Today', '/my': 'My List', '/status': 'Status', '/search': 'Search' };
-    if (names[pathname]) document.title = `${names[pathname]} · Reelhouse`;
+    if (names[pathname]) document.title = `${names[pathname]} · Lumen`;
   }, [pathname]);
 
   return (

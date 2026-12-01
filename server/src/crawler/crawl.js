@@ -7,13 +7,16 @@
 //   full  – re-list everything (catches any drift); run weekly
 import { listDir } from './listing.js';
 import { parseTitle, normalize, sortTitle, qualityOf, tagsOf, episodeOf, extOf, isVideo, looksLikeYearBucket } from './parse.js';
-import { query, tx } from '../db.js';
+import { pool, query, tx } from '../db.js';
 import { config } from '../config.js';
 import { SECTIONS, sectionBySlug } from '../sections.js';
 
 const MAX_DEPTH = 4;          // folders inside a title (season / disc / part)
 const MAX_FILES = 4000;       // per title, guards against giant game folders
 const SERIES_KINDS = new Set(['series', 'sport', 'show', 'tutorial']);
+const CRAWL_LOCK = 7_340_001; // arbitrary app-wide advisory lock id
+const MONTH = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
+const MONTHS = { jan: 'January', feb: 'February', mar: 'March', apr: 'April', may: 'May', jun: 'June', jul: 'July', aug: 'August', sep: 'September', oct: 'October', nov: 'November', dec: 'December' };
 const ENRICH = (s) => s.kind === 'movie' || s.kind === 'series' || (s.kind === 'game' && s.slug === 'pc-games');
 
 export const crawlState = { running: false, mode: null, startedAt: null, current: new Set(), lastRun: null };
@@ -90,6 +93,14 @@ function buildTitleRow(section, entry, files) {
   const rank = section.rankPrefix ? /^(\d{1,4})[-\s.]+/.exec(entry.name) : null;
   const p = parseTitle(rank ? entry.name.slice(rank[0].length) : entry.name, { isDir: entry.isDir });
   if (section.collection) p.title = p.title.replace(/\s*movies?\s*(series\s*)?collection\s*$/i, '').trim() + ' Collection';
+  // Sports folders are often "2020/01 January" or "2025/RAW": borrow the year from the bucket.
+  const bucketYear = /^\(?((?:19|20)\d{2})\)?$/.exec(entry.bucket || '')?.[1];
+  if (section.kind === 'sport' && bucketYear) {
+    const mon = MONTH.exec(entry.name);
+    if (mon && p.title.replace(MONTH, '').replace(/[\d\s-]/g, '') === '') p.title = `${MONTHS[mon[1].slice(0, 3).toLowerCase()]} ${bucketYear}`;
+    else if (!p.year && !p.title.includes(bucketYear)) p.title = `${p.title} ${bucketYear}`;
+    p.year ??= +bucketYear;
+  }
   const allNames = [entry.name, ...files.slice(0, 50).map((f) => f.name)].join(' ');
   const qualities = [...new Set(files.map((f) => qualityOf(f.name)).filter(Boolean))];
   const tags = new Set(tagsOf(allNames));
@@ -212,10 +223,16 @@ export async function syncSection(slug, mode, sectionIds, log = console.log) {
 
 export async function runCrawl(mode = 'quick', { only, log = console.log } = {}) {
   if (crawlState.running) { log('[crawl] already running, skipped'); return null; }
+  // Cross-process guard (API + CLI, or several API replicas later): a session-level advisory lock
+  // held on a dedicated connection for the whole run.
+  const lockClient = await pool.connect();
+  const locked = (await lockClient.query('SELECT pg_try_advisory_lock($1) AS ok', [CRAWL_LOCK])).rows[0].ok;
+  if (!locked) { lockClient.release(); log('[crawl] another process is syncing, skipped'); return null; }
   crawlState.running = true; crawlState.mode = mode; crawlState.startedAt = new Date();
-  const run = (await query(`INSERT INTO crawl_runs (mode, section_slug) VALUES ($1, $2) RETURNING id`, [mode, only?.join(',') || null])).rows[0];
   const total = { dirs: 0, titlesNew: 0, removed: 0, files: 0, errors: 0, errorSample: null };
+  let run = null;
   try {
+    run = (await query(`INSERT INTO crawl_runs (mode, section_slug) VALUES ($1, $2) RETURNING id`, [mode, only?.join(',') || null])).rows[0];
     const ids = await syncSectionRows();
     const slugs = only?.length ? only : SECTIONS.map((s) => s.slug);
     // Sections run concurrently; the per-host semaphore in listing.js keeps each server polite.
@@ -226,9 +243,11 @@ export async function runCrawl(mode = 'quick', { only, log = console.log } = {})
     }
     return total;
   } finally {
-    await query(
+    if (run) await query(
       `UPDATE crawl_runs SET finished_at = now(), dirs_listed=$2, titles_new=$3, titles_removed=$4, files_seen=$5, errors=$6, error_sample=$7 WHERE id=$1`,
       [run.id, total.dirs, total.titlesNew, total.removed, total.files, total.errors, total.errorSample]).catch(() => {});
+    await lockClient.query('SELECT pg_advisory_unlock($1)', [CRAWL_LOCK]).catch(() => {});
+    lockClient.release();
     crawlState.running = false; crawlState.mode = null; crawlState.lastRun = { mode, finishedAt: new Date(), ...total };
   }
 }

@@ -37,7 +37,7 @@ export default function StatusPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Sync status</h1>
-          <p className="mt-2 text-zinc-400">Reelhouse keeps a live copy of the B.net servers: quick check every 10 minutes, deep check every 6 hours, full re-sync weekly.</p>
+          <p className="mt-2 text-zinc-400">Lumen keeps a live copy of the B.net servers: quick check every 10 minutes, deep check every 6 hours, full re-sync weekly.</p>
         </div>
         <div className="flex gap-2">
           {['quick', 'deep', 'full'].map((m) => (

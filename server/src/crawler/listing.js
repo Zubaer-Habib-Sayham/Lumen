@@ -5,7 +5,7 @@ import { Agent, fetch } from 'undici';
 import { config } from '../config.js';
 
 const dispatcher = new Agent({ keepAliveTimeout: 30_000, connections: 16, connect: { timeout: 15_000 } });
-const UA = 'Reelhouse-indexer/0.1 (+personal media index)';
+const UA = 'Lumen-indexer/0.1 (+personal media index)';
 
 class Semaphore {
   constructor(n) { this.n = n; this.q = []; }

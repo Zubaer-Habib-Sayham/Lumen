@@ -90,7 +90,7 @@ export default function TitlePage() {
     return best;
   }, [videos, prog]);
 
-  useEffect(() => { if (t) document.title = `${t.title} · Reelhouse`; setSeason(null); }, [t]);
+  useEffect(() => { if (t) document.title = `${t.title} · Lumen`; setSeason(null); }, [t]);
   useEffect(() => {
     if (t && params.get('play') && videos.length && !autoplayed.current) {
       autoplayed.current = true;

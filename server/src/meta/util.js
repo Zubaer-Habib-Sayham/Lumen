@@ -2,7 +2,7 @@ import { Agent, fetch } from 'undici';
 import { normalize } from '../crawler/parse.js';
 
 const dispatcher = new Agent({ keepAliveTimeout: 30_000, connections: 8 });
-const UA = 'Reelhouse/0.1 (personal media index; Node.js)';
+const UA = 'Lumen/0.1 (personal media index; Node.js)';
 
 /** Concurrency + minimum spacing between request starts, per provider. */
 export function limiter(concurrency, minGapMs = 0) {

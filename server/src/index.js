@@ -52,6 +52,9 @@ app.use((err, _req, res, _next) => {
 function startScheduler() {
   const safe = (mode) => runCrawl(mode).then((r) => r && clearApiCache()).catch((e) => console.error('[crawl]', e.message));
   (async () => {
+    // A sync started elsewhere (e.g. `npm run crawl`) in the last 30 min and still running? Let it finish.
+    const busy = await query(`SELECT 1 FROM crawl_runs WHERE finished_at IS NULL AND started_at > now() - interval '30 minutes' LIMIT 1`);
+    if (busy.rowCount) { console.log('[crawl] a sync is already in progress elsewhere; scheduler will pick up from the next quick sweep'); return; }
     const { rows } = await query(`SELECT bool_and(last_full_at IS NOT NULL) AS all_full, max(last_full_at) AS last_full FROM sections WHERE enabled`);
     const neverFull = !rows[0].all_full;
     const stale = !rows[0].last_full || Date.now() - new Date(rows[0].last_full).getTime() > 7 * 86400_000;

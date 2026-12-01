@@ -76,7 +76,7 @@ export default function Navbar() {
     <header className={clsx('fixed inset-x-0 top-0 z-40 transition-all duration-300',
       scrolled ? 'glass border-b border-white/[.06]' : 'bg-gradient-to-b from-black/70 to-transparent')}>
       <div className="mx-auto flex h-16 max-w-[1800px] items-center gap-4 px-4 sm:px-8">
-        <Link to="/" aria-label="Reelhouse home" className="shrink-0"><Logo /></Link>
+        <Link to="/" aria-label="Lumen home" className="shrink-0"><Logo /></Link>
 
         <nav className="ml-4 hidden items-center gap-0.5 lg:flex">
           <NavLink to="/" end className={({ isActive }) => clsx('rounded-full px-3 py-2 text-sm font-medium transition', isActive ? 'text-white' : 'text-zinc-400 hover:text-white')}>Home</NavLink>

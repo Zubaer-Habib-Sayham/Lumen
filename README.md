@@ -1,4 +1,4 @@
-# Reelhouse
+# Lumen
 
 A fast, good-looking front-end for the **B.net (FTPBD) media servers**. It replaces plain folder listings with posters, plots, ratings, instant search, an in-browser player and a live **Today's Upload** feed.
 
@@ -8,7 +8,7 @@ Built on the **PERN** stack: PostgreSQL, Express, React and Node.
 
 ## Why it's fast
 
-| Problem with the source site | What Reelhouse does |
+| Problem with the source site | What Lumen does |
 |---|---|
 | Every click waits on a slow server (13–20 s per folder on server4) | A background crawler mirrors the folder tree into Postgres. Pages are answered from indexed queries in milliseconds. |
 | h5ai's JSON API is slow | The crawler reads the HTML listing instead, which is 200–300× faster |
@@ -27,11 +27,11 @@ npm run setup:db                        # creates the app's own DB user + databa
 npm run dev                             # API on :4000, web on http://localhost:5173
 ```
 
-On first start the API runs a **full sync** of all 26 sections (a few minutes), then fetches artwork in the background, newest titles first. Progress is shown at `/status`.
+On first start the API runs a **full sync** of all 27 sections (a few minutes), then fetches artwork in the background, newest titles first. Progress is shown at `/status`.
 
 ### Optional: TMDB key (recommended)
 
-Get a free key at <https://www.themoviedb.org/settings/api> and put it in `server/.env` as `TMDB_API_KEY=...`. This gives wide backdrops, plots and genres for every movie and show. Without a key, Reelhouse falls back to IMDb, TVmaze and Wikipedia.
+Get a free key at <https://www.themoviedb.org/settings/api> and put it in `server/.env` as `TMDB_API_KEY=...`. This gives wide backdrops, plots and genres for every movie and show. Without a key, Lumen falls back to IMDb, TVmaze and Wikipedia.
 
 ## Scripts
 

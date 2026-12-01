@@ -1,5 +1,5 @@
 {
-  "name": "reelhouse",
+  "name": "lumen",
   "private": true,
   "description": "A fast, beautiful front-end for the B.net (FTPBD) media servers. PERN stack.",
   "workspaces": [

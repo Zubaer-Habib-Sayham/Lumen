@@ -34,7 +34,7 @@ function WelcomeHero() {
             Every movie, show &amp; game.<br /><span className="text-gradient">One beautiful place.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-zinc-400">
-            Reelhouse mirrors the B.net FTP servers into a fast library with posters, plots and instant search. Artwork is still arriving; this page fills in by itself.
+            Lumen mirrors the B.net FTP servers into a fast library with posters, plots and instant search. Artwork is still arriving; this page fills in by itself.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <button onClick={openPalette} className="flex h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black transition hover:scale-[1.03]"><Search className="size-5" />Search everything</button>

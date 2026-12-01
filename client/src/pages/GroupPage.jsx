@@ -25,7 +25,7 @@ export default function GroupPage() {
   const { group } = useParams();
   const { data: meta } = useMeta();
   const g = meta?.groups.find((x) => x.id === group);
-  useEffect(() => { if (g) document.title = `${g.name} · Reelhouse`; }, [g]);
+  useEffect(() => { if (g) document.title = `${g.name} · Lumen`; }, [g]);
   if (meta && !g) return <div className="px-8 pt-40 text-center text-zinc-400">Unknown category. <Link className="text-ember-300" to="/">Go home</Link></div>;
   const Icon = GROUP_ICONS[group] || GROUP_ICONS.movies;
   const total = g?.sections.reduce((a, s) => a + s.title_count, 0) || 0;
