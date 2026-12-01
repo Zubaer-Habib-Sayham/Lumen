@@ -110,7 +110,9 @@ export async function wikipedia(want) {
 const steamLimit = limiter(2, 400);
 const STEAM_IMG = 'https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/';
 export async function steam(want) {
-  const name = want.title.replace(/\b(v\d[\w.]*|repack|fitgirl|dodi|tinyiso|codex|plaza|skidrow|gog|elamigos|duplex|ps[1-5]|psp|pc|mulit\d*|multi\d*)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const name = want.title
+    .replace(/\b(v\d[\w.]*|build\s*\d+|repack|fitgirl|dodi|tinyiso|codex|plaza|skidrow|gog|elamigos|duplex|tenoke|rune|flt|razor1911|empress|kaos|p2p|goldberg|chronos|darksiders|hoodlum|reloaded|prophet|cpy|steampunks|ali213|3dm|portable|ps[1-5]|psp|pc|multi\d*|all dlcs?|deluxe edition)\b/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
   if (!name) return null;
   const res = await steamLimit(() => getJson(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(name)}&l=english&cc=US`));
   const cands = (res?.items || []).filter((i) => i.type === 'app').map((i) => ({

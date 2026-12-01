@@ -86,7 +86,10 @@ async function walkTitle(host, href, stats, relDir = '', depth = 0, acc = []) {
 }
 
 function buildTitleRow(section, entry, files) {
-  const p = parseTitle(entry.name, { isDir: entry.isDir });
+  // "001-The-Shawshank-Redemption-(1994)-720p" -> rank 1; sort_title becomes the zero-padded rank.
+  const rank = section.rankPrefix ? /^(\d{1,4})[-\s.]+/.exec(entry.name) : null;
+  const p = parseTitle(rank ? entry.name.slice(rank[0].length) : entry.name, { isDir: entry.isDir });
+  if (section.collection) p.title = p.title.replace(/\s*movies?\s*(series\s*)?collection\s*$/i, '').trim() + ' Collection';
   const allNames = [entry.name, ...files.slice(0, 50).map((f) => f.name)].join(' ');
   const qualities = [...new Set(files.map((f) => qualityOf(f.name)).filter(Boolean))];
   const tags = new Set(tagsOf(allNames));
@@ -97,7 +100,7 @@ function buildTitleRow(section, entry, files) {
     raw_name: entry.name,
     title: p.title,
     title_norm: normalize(p.title),
-    sort_title: sortTitle(p.title),
+    sort_title: rank ? rank[1].padStart(4, '0') : sortTitle(p.title),
     year: p.year,
     year_end: p.yearEnd,
     bucket: entry.bucket,

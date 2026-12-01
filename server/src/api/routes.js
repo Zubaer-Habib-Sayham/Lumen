@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { config } from '../config.js';
-import { GROUPS } from '../sections.js';
+import { GROUPS, sectionBySlug } from '../sections.js';
 import { normalize } from '../crawler/parse.js';
 import { crawlState, runCrawl } from '../crawler/crawl.js';
 import { enrichState, pendingCount } from '../meta/enrich.js';
@@ -111,7 +111,7 @@ api.get('/sections/:slug', ah(async (req, res) => {
     ]);
     const yearBuckets = buckets.rows.every((b) => /^\(?\s*(19|20)\d{2}/.test(b.name) || /before/i.test(b.name));
     return {
-      section: { ...s, id: undefined, source_url: `https://${s.host}${s.root_path}` },
+      section: { ...s, id: undefined, source_url: `https://${s.host}${s.root_path}`, default_sort: sectionBySlug.get(s.slug)?.defaultSort || 'new' },
       facets: { years: years.rows, genres: genres.rows, qualities: qualities.rows, buckets: yearBuckets ? [] : buckets.rows },
       backdrops: backdrops.rows.map((r) => r.backdrop),
     };
@@ -129,7 +129,7 @@ const SORTS = {
   size: { expr: 't.total_size', dir: 'DESC', cast: 'bigint' },
 };
 api.get('/sections/:slug/titles', ah(async (req, res) => {
-  const sort = SORTS[req.query.sort] || SORTS.new;
+  const sort = SORTS[req.query.sort] || SORTS[sectionBySlug.get(req.params.slug)?.defaultSort] || SORTS.new;
   const limit = clampInt(req.query.limit, 48, 1, 120);
   const params = [req.params.slug];
   const where = ['s.slug = $1'];

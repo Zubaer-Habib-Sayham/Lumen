@@ -36,7 +36,7 @@ export default function SectionPage() {
   const dq = useDeferredValue(q);
 
   const filters = useMemo(() => ({
-    sort: params.get('sort') || 'new',
+    sort: params.get('sort') || undefined, // server applies the section's default
     year: params.get('year') || undefined,
     genre: params.get('genre') || undefined,
     quality: params.get('quality') || undefined,
@@ -106,10 +106,14 @@ export default function SectionPage() {
               {q && <button onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"><X className="size-4" /></button>}
             </div>
             <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/[.03] p-1">
-              {SORTS.map((o) => (
-                <button key={o.id} onClick={() => set('sort', o.id === 'new' ? null : o.id)}
-                  className={clsx('shrink-0 rounded-full px-3 py-1 text-[13px] font-medium transition', filters.sort === o.id ? 'bg-white text-black' : 'text-zinc-400 hover:text-white')}>{o.label}</button>
-              ))}
+              {SORTS.map((o) => {
+                const def = s?.default_sort || 'new';
+                const label = o.id === 'az' && def === 'az' && s?.slug === 'imdb-top-250' ? 'Rank' : o.label;
+                return (
+                  <button key={o.id} onClick={() => setParams((p) => { const n = new URLSearchParams(p); if (o.id === def) n.delete('sort'); else n.set('sort', o.id); return n; }, { replace: true })}
+                    className={clsx('shrink-0 rounded-full px-3 py-1 text-[13px] font-medium transition', (filters.sort || def) === o.id ? 'bg-white text-black' : 'text-zinc-400 hover:text-white')}>{label}</button>
+                );
+              })}
             </div>
             {data?.facets.qualities.length > 0 && (
               <div className="flex gap-1.5">

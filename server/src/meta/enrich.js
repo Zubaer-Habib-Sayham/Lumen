@@ -19,6 +19,11 @@ const merge = (...parts) => {
 };
 
 async function resolve(t) {
+  // "300 Collection" -> look up "300" for artwork, but keep the folder's own title on screen.
+  if (t.slug === 'movie-collections') {
+    const m = await resolve({ ...t, slug: null, title: t.title.replace(/\s*collection$/i, '') });
+    return m && { ...m, confidence: Math.min(m.confidence ?? 0.8, 0.8), overview: m.overview ? `Collection starting with ${m.match_title}${m.match_year ? ` (${m.match_year})` : ''}. ${m.overview}` : null };
+  }
   const want = { title: t.title, year: t.year, kind: t.kind === 'movie' ? 'movie' : t.kind === 'game' ? 'game' : 'series' };
   if (want.kind === 'game') return steam(want);
   if (config.tmdbKey) {
@@ -66,7 +71,7 @@ async function save(t, m) {
 
 export async function enrichBatch(limit = 48) {
   const { rows } = await query(
-    `SELECT t.id, t.title, t.year, s.kind FROM titles t JOIN sections s ON s.id = t.section_id
+    `SELECT t.id, t.title, t.year, s.kind, s.slug FROM titles t JOIN sections s ON s.id = t.section_id
      WHERE t.meta_status = 'pending' ORDER BY t.added_at DESC LIMIT $1`, [limit]);
   await Promise.all(rows.map(async (t) => {
     try { await save(t, await resolve(t)); }

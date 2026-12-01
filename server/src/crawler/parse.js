@@ -47,13 +47,42 @@ export function normalize(s) {
 
 export const sortTitle = (t) => normalize(t).replace(/^(the|a|an) /, '') || normalize(t);
 
+// A year inside parentheses ends the title: "F1 23 (2023) ALL DLC", "13th (TV Documentary 2016) 720p", "ChalkZone ( 2002-2008)"
+const PAREN_YEAR = /\(([^()]*?)\b((?:19|20)\d{2})\b(?:\s*[-–]\s*((?:19|20)\d{2}))?[^()]*\)/;
+// Paren groups that are just release notes: (PS4), (Pre-Installed Game), (ALL DLC)
+const PAREN_NOISE = /\((?:[^()]*\b(?:pre-?installed|repack|dlc|ps[1-5]|psp|pc|multi\d*|portable)\b[^()]*)\)/gi;
+
 /** "A-Complete-Unknown-2024" -> { title: "A Complete Unknown", year: 2024 } */
 export function parseTitle(raw, { isDir = true } = {}) {
   let s = raw;
   if (!isDir) s = s.replace(ANY_EXT, '');
+  s = s.replace(/\[[^\]]*\]/g, ' ').replace(PAREN_NOISE, ' '); // [FreeCourseWeb.com], (PS4)
+
+  const pm = PAREN_YEAR.exec(s);
+  if (pm && +pm[2] >= YEAR_MIN && +pm[2] <= YEAR_MAX) {
+    const before = cleanTitle(s.slice(0, pm.index));
+    if (before) return { title: before, year: +pm[2], yearEnd: pm[3] && +pm[3] > +pm[2] ? +pm[3] : null };
+  }
+  return parseLoose(s);
+}
+
+function cleanTitle(s) {
+  return s
+    .replace(/[–—]/g, '-')
+    .replace(/--+/g, ' - ')
+    .replace(/[._]+/g, ' ')
+    .replace(/(\w)-(?=\w)/g, '$1 ')
+    .replace(/[()]/g, ' ')
+    .replace(/�/g, ' ')
+    .replace(/(^|\s)-+|-+(\s|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s\-:,&]+$/, '')
+    .trim();
+}
+
+function parseLoose(raw) {
+  let s = raw;
   s = s
-    .replace(/\[[^\]]*\]/g, ' ')                       // [FreeCourseWeb.com], [Pick and Choose]
-    .replace(/\((?:tv|mini)[^)]*?((?:19|20)\d{2})[^)]*\)/gi, ' $1 ') // (TV Documentary 2016) -> 2016
     .replace(/[–—]/g, '-')
     .replace(/--+/g, ' - ')
     .replace(/[._]+/g, ' ')
@@ -69,16 +98,13 @@ export function parseTitle(raw, { isDir = true } = {}) {
     (JUNK.test(t.replace(/[^\w-]/g, '')) || (i + 1 < tokens.length && JUNK_PAIR.test(`${t} ${tokens[i + 1]}`))));
   if (junkAt > 0) tokens = tokens.slice(0, junkAt);
 
+  // Only a trailing year (or year range) counts — "Car Mechanic Simulator 2018 Plymouth" keeps its 2018.
   let year = null, yearEnd = null, cut = tokens.length;
-  for (let i = tokens.length - 1; i > 0; i--) {
-    const t = tokens[i].replace(/[^\d]/g, '');
-    if (tokens[i].replace(/[-–]$/, '').length === 4 && isYear(t)) {
-      // year range "2018 2019"
-      if (i > 1 && isYear(tokens[i - 1].replace(/[^\d]/g, '')) && tokens[i - 1].length === 4 && +tokens[i - 1] < +t) {
-        year = +tokens[i - 1]; yearEnd = +t; cut = i - 1;
-      } else { year = +t; cut = i; }
-      break;
-    }
+  const last = tokens.length - 1;
+  if (last > 0 && isYear(tokens[last])) {
+    if (last > 1 && isYear(tokens[last - 1]) && +tokens[last - 1] < +tokens[last]) {
+      year = +tokens[last - 1]; yearEnd = +tokens[last]; cut = last - 1;
+    } else { year = +tokens[last]; cut = last; }
   }
   let title = tokens.slice(0, cut).join(' ').replace(/[\s\-:,&]+$/, '').replace(/^[\s\-:,]+/, '').trim();
   if (!title) title = tokens.join(' ') || raw;

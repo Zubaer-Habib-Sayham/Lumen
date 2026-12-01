@@ -21,10 +21,13 @@ export const GROUPS = [
 export const SECTIONS = [
   // ---------- Movies ----------
   { slug: 'english-movies', name: 'English Movies', grp: 'movies', kind: 'movie', host: S2, root: '/FTP-2/English%20Movies/', buckets: 'auto',
-    exclude: ['English-Movies-4K', 'Dual-Audio', 'IMDB TOP 250'], tagline: 'Hollywood, from the classics to this week.' },
+    exclude: ['English-Movies-4K', 'Dual-Audio', 'IMDB-TOP-250', 'Movie-Series-Collection'], tagline: 'Hollywood, from the classics to this week.' },
+  { slug: 'imdb-top-250', name: 'IMDb Top 250', grp: 'movies', kind: 'movie', host: S2, root: '/FTP-2/English%20Movies/IMDB-TOP-250/', buckets: 'none',
+    rankPrefix: true, defaultSort: 'az', tagline: 'The greatest films ever made, in rank order.' },
   { slug: 'movies-4k', name: '4K Movies', grp: 'movies', kind: 'movie', host: S2, root: '/FTP-2/English%20Movies/English-Movies-4K/', buckets: 'auto', tagline: 'Ultra HD, for the big screen.' },
   { slug: 'dual-audio', name: 'Dual Audio', grp: 'movies', kind: 'movie', host: S2, root: '/FTP-2/English%20Movies/Dual-Audio/', buckets: 'auto', tagline: 'English movies with a second audio track.' },
-  { slug: 'imdb-top-250', name: 'IMDb Top 250', grp: 'movies', kind: 'movie', host: S2, root: '/FTP-2/English%20Movies/IMDB%20TOP%20250/', buckets: 'auto', tagline: 'The greatest films ever made.' },
+  { slug: 'movie-collections', name: 'Movie Collections', grp: 'movies', kind: 'movie', host: S2, root: '/FTP-2/English%20Movies/Movie-Series-Collection/', buckets: 'none',
+    collection: true, tagline: 'Whole franchises in one folder.' },
   { slug: 'foreign-movies', name: 'Foreign Movies', grp: 'movies', kind: 'movie', host: S3, root: '/FTP-3/Foreign%20Language%20Movies/', buckets: 'all', bucketIsLanguage: true, tagline: 'World cinema, by language.' },
   { slug: 'hindi-movies', name: 'Hindi Movies', grp: 'movies', kind: 'movie', host: S3, root: '/FTP-3/Hindi%20Movies/', buckets: 'auto', tagline: 'Bollywood, every era.' },
   { slug: 'south-indian-movies', name: 'South Indian Movies', grp: 'movies', kind: 'movie', host: S3, root: '/FTP-3/South%20Indian%20Movies/', buckets: 'auto', tagline: 'Tamil, Telugu, Malayalam, Kannada.' },
