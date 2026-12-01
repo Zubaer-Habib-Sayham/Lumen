@@ -174,7 +174,7 @@ export default function WatchPage() {
               onEnded={() => { persist(); if (next) goTo(next); }}
               onError={() => setFailed(true)}
             >
-              {subs.trackEl}
+              {subs.trackEls}
             </video>
           )}
         </div>
