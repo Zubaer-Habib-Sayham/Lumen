@@ -232,10 +232,8 @@ export default function SubtitleMenu({ s, disabled }) {
 
       <button className={row} onClick={() => input.current?.click()}>
         <span className="grid size-5 place-items-center"><Upload className="size-4 text-zinc-400" /></span>
-        <span>Load from device <span className="text-xs text-zinc-500">· SRT, VTT, ASS</span></span>
+        <span>Load from device <span className="text-xs text-zinc-500">· .srt .vtt .ass .txt</span></span>
       </button>
-      <input ref={input} type="file" accept=".srt,.vtt,.ass,.ssa,text/vtt,application/x-subrip" className="hidden"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) { s.fromDevice(f); setOpen(false); } e.target.value = ''; }} />
 
       {s.err && (
         <div className="mx-2 my-1 rounded-xl bg-gold-400/10 p-3 text-xs leading-relaxed text-gold-400">
@@ -275,6 +273,9 @@ export default function SubtitleMenu({ s, disabled }) {
         <span className="max-w-[9rem] truncate">{s.active ? s.active.label : 'Subtitles'}</span>
         {s.subs.length > 0 && !s.active && <span className="rounded-full bg-white/15 px-1.5 text-[10px] font-bold tabular-nums">{s.subs.length}</span>}
       </button>
+      {/* File picker: extensions only (MIME types make Windows' dialog hide the files and show just folders) */}
+      <input ref={input} type="file" accept=".srt,.vtt,.ass,.ssa,.sub,.txt" className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) { s.fromDevice(f); setOpen(false); } e.target.value = ''; }} />
       {createPortal(
         <AnimatePresence>
           {open && !desktop && <motion.div key="scrim" className="fixed inset-0 z-[79] bg-black/55" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />}

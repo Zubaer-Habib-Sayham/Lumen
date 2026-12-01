@@ -154,7 +154,11 @@ export async function loadSub(sub) {
 
 export async function fileToSub(file) {
   const ext = (/\.([a-z0-9]+)$/i.exec(file.name)?.[1] || 'srt').toLowerCase();
-  return { src: vttBlob(await file.arrayBuffer(), ext), ...subLabel(file.name), name: file.name, local: true };
+  const text = decode(await file.arrayBuffer());
+  // Format comes from the content, so a subtitle saved as .txt still works.
+  if (!/-->|^\[Script Info\]|^Dialogue:/m.test(text)) throw new Error('not a subtitle');
+  const vtt = toVtt(text, /^\[Script Info\]/m.test(text) ? 'ass' : ext === 'txt' ? 'srt' : ext);
+  return { src: URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })), ...subLabel(file.name), name: file.name, local: true };
 }
 
 function vttBlob(buf, ext) {
