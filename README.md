@@ -1,59 +1,60 @@
 # Lumen
 
-A fast, good-looking front-end for the **B.net (FTPBD) media servers**. It replaces plain folder listings with posters, plots, ratings, instant search, an in-browser player and a live **Today's Upload** feed.
+**Live: https://zubaer-habib-sayham.github.io/Lumen/**
+
+A fast, good-looking front-end for the **B.net (FTPBD) media servers**: 37,000+ movies, shows, anime, games and courses with posters, plots, ratings, instant typo-tolerant search, an in-browser player and a live **New & Today** feed. It's built for phones first: bottom tab bar, swipeable hero, and it installs like an app.
 
 Built on the **PERN** stack: PostgreSQL, Express, React and Node.
 
-![stack](https://img.shields.io/badge/stack-PERN-ff5f6d) ![node](https://img.shields.io/badge/node-%E2%89%A520-ffc371)
+![stack](https://img.shields.io/badge/stack-PERN-ff5f6d) ![hosting](https://img.shields.io/badge/hosting-GitHub%20Pages-white) ![cost](https://img.shields.io/badge/cost-free-ffc371)
 
-## Why it's fast
+## Who can use it
 
-| Problem with the source site | What Lumen does |
-|---|---|
-| Every click waits on a slow server (13–20 s per folder on server4) | A background crawler mirrors the folder tree into Postgres. Pages are answered from indexed queries in milliseconds. |
-| h5ai's JSON API is slow | The crawler reads the HTML listing instead, which is 200–300× faster |
-| No posters or descriptions | Metadata from TMDB (optional key), IMDb, TVmaze, Wikipedia and Steam, cached forever |
-| "Today's Upload" link is dead | New uploads and new episodes are worked out from file timestamps |
-| Video goes through a middleman? | No. Play and download go **directly** to the B.net servers at full BDIX speed |
+| You are… | Browse & search | Play / download |
+|---|---|---|
+| On a Bangladeshi ISP connected to BDIX | ✅ | ✅ straight from B.net, at full BDIX speed |
+| Anywhere else | ✅ | ❌ the B.net servers only answer inside BDIX; the site says so politely |
 
-## Quick start (Windows)
+Lumen never hosts or relays the video files. Every Play or Download goes directly from the B.net servers to the viewer.
 
-Prerequisites: Node 20+ and PostgreSQL 13+ running locally.
+## How it stays free, fast and 24/7
+
+```
+ B.net servers (BDIX-only) ──crawl──▶ this PC: Node + Postgres ──publish JSON──▶ GitHub Pages (CDN, 24/7)
+                                       │  quick sync every 10 min                      ▲
+                                       │  artwork from IMDb/TVmaze/Wikipedia/Steam      │
+                                       └──────────── pushes only when something changed ┘
+ Viewer ──▶ GitHub Pages (UI + library data)        Viewer ──▶ B.net (video, direct)
+```
+
+* **The site** is static React + compact JSON on GitHub Pages: free, global CDN, up even when the PC is off.
+* **Updates** come from a PC inside a Bangladeshi ISP network (the B.net servers can't be reached from any cloud). It mirrors the folder tree into Postgres incrementally (a full deep check takes ~3 s), fetches artwork, exports the library and pushes to the `gh-pages` branch only when something changed. History is squashed automatically so the repo never bloats.
+* **Speed**: title pages load one ~20 KB data file. Sections, facets and search run in the browser. Images come straight from their CDNs.
+
+## Run it yourself (Windows)
+
+Prerequisites: Node 20+, PostgreSQL 13+.
 
 ```powershell
 npm install
-copy server\.env.example server\.env   # then edit DATABASE_URL (or keep the generated one)
-npm run setup:db                        # creates the app's own DB user + database (asks for your postgres password)
-npm run dev                             # API on :4000, web on http://localhost:5173
+copy server\.env.example server\.env   # set DATABASE_URL; PUBLISH_ENABLED=true to publish
+npm run setup:db                        # creates the app's DB user + database (asks for your postgres password)
+npm run dev                             # local: API :4000 + web :5173 (live API mode)
 ```
-
-On first start the API runs a **full sync** of all 27 sections (a few minutes), then fetches artwork in the background, newest titles first. Progress is shown at `/status`.
-
-### Optional: TMDB key (recommended)
-
-Get a free key at <https://www.themoviedb.org/settings/api> and put it in `server/.env` as `TMDB_API_KEY=...`. This gives wide backdrops, plots and genres for every movie and show. Without a key, Lumen falls back to IMDb, TVmaze and Wikipedia.
-
-## Scripts
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | API (auto-restart) + Vite dev server with hot reload |
-| `npm run crawl -- full` | One-off sync (`quick` / `deep` / `full`, add `--only tv-series,anime`) |
-| `npm run enrich -- --limit 500` | Fetch artwork for up to N titles now |
-| `npm run build && npm start` | Production: Express serves the built SPA and the API on one port |
+| `npm run dev` | Local app with hot reload (live API mode) |
+| `npm run crawl -- full` | One-off sync (`quick` / `deep` / `full`, `--only tv-series,anime`) |
+| `npm run publish:site` | Build + export + push the public site (`--dry` to just assemble it, `--force`) |
+| `scripts/start-lumen.ps1` | Background mode used at log-on: server + sync + artwork + auto-publish, self-restarting |
+
+Optional: a free **TMDB key** (`TMDB_API_KEY` in `server/.env`) gives better backdrops, plots and genres.
 
 ## Layout
 
 ```
-server/   Express API, crawler (src/crawler), metadata (src/meta), SQL migrations
-client/   React 19 + Vite + Tailwind v4 + TanStack Query + Motion
+server/   Express API, crawler (src/crawler), metadata (src/meta), exporter + publisher, SQL migrations
+client/   React 19 + Vite + Tailwind v4 + TanStack Query + Motion; works against the API or static JSON
 docs/     PLAN.md: architecture and design decisions
 ```
-
-Sections are defined in [`server/src/sections.js`](server/src/sections.js). Add a folder there and it shows up everywhere.
-
-## Going public (friends & family)
-
-Designed in from the start. See [docs/PLAN.md §8](docs/PLAN.md):
-`AUTH_MODE=invite` (invite-only accounts, tables already exist), `CORS_ORIGINS`, rate limiting, Helmet CSP, and a single-port production build ready for Docker and Caddy.
-Viewers must be on a BDIX-connected ISP to stream from the source servers.

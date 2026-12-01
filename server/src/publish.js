@@ -64,7 +64,18 @@ async function hashDir(dir) {
   return h.digest('hex').slice(0, 16);
 }
 
-export async function publish({ log = console.log, force = false, dry = false } = {}) {
+export async function publish(opts = {}) {
+  // One publisher at a time across processes (dev server, background task, CLI).
+  const { pool } = await import('./db.js');
+  const lock = await pool.connect();
+  try {
+    const ok = (await lock.query('SELECT pg_try_advisory_lock(7340002) AS ok')).rows[0].ok;
+    if (!ok) { (opts.log || console.log)('[publish] another publisher is running, skipped'); return { pushed: false }; }
+    try { return await publishLocked(opts); } finally { await lock.query('SELECT pg_advisory_unlock(7340002)').catch(() => {}); }
+  } finally { lock.release(); }
+}
+
+async function publishLocked({ log = console.log, force = false, dry = false } = {}) {
   const t0 = Date.now();
   await mkdir(PUB, { recursive: true });
   const state = existsSync(STATE) ? JSON.parse(await readFile(STATE, 'utf8')) : {};
