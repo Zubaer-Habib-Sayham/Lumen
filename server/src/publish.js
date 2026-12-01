@@ -113,6 +113,9 @@ async function publishLocked({ log = console.log, force = false, dry = false } =
     await git(['branch', '-D', BRANCH]).catch(() => {});
     await git(['branch', '-m', BRANCH]);
     await git(['push', '-q', '--force', 'origin', BRANCH]);
+    // Drop the old snapshots from this PC's disk too, so the local copy never grows.
+    await git(['reflog', 'expire', '--expire=now', '--all']).catch(() => {});
+    await git(['gc', '-q', '--prune=now']).catch(() => {});
     log('[publish] squashed gh-pages history');
   } else {
     await git(['commit', '-q', '--allow-empty', '-m', `Library update ${stamp} UTC`]);
