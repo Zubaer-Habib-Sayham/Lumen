@@ -21,7 +21,7 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       imgSrc: ["'self'", 'data:', 'https:'],
-      mediaSrc: ["'self'", 'https:'],
+      mediaSrc: ["'self'", 'https:', 'blob:'], // blob: = subtitles converted to WebVTT in the browser
       styleSrc: ["'self'", "'unsafe-inline'"],
       fontSrc: ["'self'", 'data:'],
       connectSrc: ["'self'"],

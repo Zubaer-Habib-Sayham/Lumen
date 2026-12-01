@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { config } from '../config.js';
-import { GROUPS, sectionBySlug } from '../sections.js';
+import { GROUPS, SECTIONS, sectionBySlug } from '../sections.js';
 import { normalize } from '../crawler/parse.js';
 import { crawlState, runCrawl } from '../crawler/crawl.js';
 import { enrichState, pendingCount } from '../meta/enrich.js';
@@ -239,6 +239,30 @@ api.get('/status', ah(async (_req, res) => {
     crawl: { running: crawlState.running, mode: crawlState.mode, startedAt: crawlState.startedAt, current: [...crawlState.current], lastRun: crawlState.lastRun },
     enrich: { ...enrichState, queue: await pendingCount(), byStatus: Object.fromEntries(meta.rows.map((r) => [r.meta_status, r.n])), tmdb: Boolean(config.tmdbKey) },
   });
+}));
+
+// ---------- subtitles ----------
+// Browsers can't read subtitle files straight from B.net (no CORS headers), so we fetch the one file
+// a viewer asked for and pass the bytes through. Only B.net hosts, only subtitle files, small sizes.
+const SUB_HOSTS = new Set(SECTIONS.map((s) => s.host));
+api.get('/subs', ah(async (req, res) => {
+  let u;
+  try { u = new URL(String(req.query.u || '')); } catch { return res.status(400).json({ error: 'Bad url' }); }
+  if (u.protocol !== 'https:' || !SUB_HOSTS.has(u.hostname) || !/\.(srt|vtt|ass|ssa)$/i.test(decodeURIComponent(u.pathname))) {
+    return res.status(400).json({ error: 'Not a subtitle on the B.net servers' });
+  }
+  const r = await fetch(u, { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'Lumen-subtitles/1.0' } });
+  if (!r.ok) return res.status(r.status === 404 ? 404 : 502).json({ error: `Source returned ${r.status}` });
+  const len = Number(r.headers.get('content-length') || 0);
+  if (len > 5 * 1024 * 1024) return res.status(413).json({ error: 'Subtitle file too large' });
+  const buf = Buffer.from(await r.arrayBuffer());
+  res.set({
+    'Content-Type': 'application/octet-stream',
+    'Cache-Control': 'public, max-age=86400',
+    'Access-Control-Allow-Origin': '*',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  });
+  res.send(buf.subarray(0, 5 * 1024 * 1024));
 }));
 
 // Manual sync trigger. Open only in local mode; the public phase will put this behind admin auth.

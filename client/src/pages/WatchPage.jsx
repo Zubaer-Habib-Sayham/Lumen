@@ -11,6 +11,7 @@ import CopyButton from '../components/CopyButton.jsx';
 import Img from '../components/Img.jsx';
 import Cover from '../components/Cover.jsx';
 import { topQuality } from '../components/PosterCard.jsx';
+import SubtitleMenu, { useSubtitles } from '../components/SubtitleMenu.jsx';
 
 const epLabel = (f) => (f?.episode != null ? `${f.season != null ? `S${String(f.season).padStart(2, '0')} · ` : ''}E${String(f.episode).padStart(2, '0')}` : null);
 const seasonKey = (f) => (f.season != null ? `Season ${f.season}` : f.rel_dir || 'Episodes');
@@ -83,6 +84,7 @@ export default function WatchPage() {
   const prev = idx > 0 ? videos[idx - 1] : null;
   const next = idx >= 0 && idx < videos.length - 1 ? videos[idx + 1] : null;
   const isSeries = t && (t.kind !== 'movie' || videos.some((f) => f.episode != null)) && videos.length > 1;
+  const subs = useSubtitles(t?.files, file, video);
 
   const seasons = useMemo(() => {
     const m = new Map();
@@ -159,7 +161,7 @@ export default function WatchPage() {
               autoPlay
               playsInline
               preload="metadata"
-              className="size-full bg-black object-contain"
+              className="lumen-video size-full bg-black object-contain"
               onLoadedMetadata={(e) => {
                 const s = prog[file.id];
                 if (s && s.t > 10 && s.t < e.currentTarget.duration - 20) e.currentTarget.currentTime = s.t;
@@ -171,7 +173,9 @@ export default function WatchPage() {
               onPause={persist}
               onEnded={() => { persist(); if (next) goTo(next); }}
               onError={() => setFailed(true)}
-            />
+            >
+              {subs.trackEl}
+            </video>
           )}
         </div>
       </div>
@@ -199,6 +203,7 @@ export default function WatchPage() {
                 </>
               )}
               <button onClick={fullscreen} disabled={!file || failed || blocked} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/[.08] px-4 text-sm font-medium transition hover:bg-white/[.14] disabled:opacity-35"><Maximize className="size-4" />Full screen</button>
+              <SubtitleMenu s={subs} disabled={!file || failed || blocked} />
               {file && <a href={file.url} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/[.08] px-4 text-sm font-medium transition hover:bg-white/[.14]"><Download className="size-4" />Download</a>}
               {file && <CopyButton text={file.url} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/[.08] px-4 text-sm font-medium transition hover:bg-white/[.14]" />}
               <button onClick={() => toggleWatchlist(t)} className={clsx('flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition', saved ? 'bg-ember-500/20 text-ember-300' : 'bg-white/[.08] hover:bg-white/[.14]')}>
