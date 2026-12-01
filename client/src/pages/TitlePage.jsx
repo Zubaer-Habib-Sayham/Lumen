@@ -149,6 +149,26 @@ export default function TitlePage() {
             {t.overview && <p className="mt-5 max-w-3xl text-[15px] leading-relaxed text-zinc-300">{t.overview}</p>}
             {t.cast_names && <p className="mt-3 text-sm text-zinc-500"><span className="text-zinc-400">Starring</span> {t.cast_names}</p>}
 
+            {t.versions?.length > 1 && (
+              <div className="mt-6">
+                <div className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-zinc-500">Available as</div>
+                <div className="flex flex-wrap gap-2">
+                  {t.versions.map((v) => {
+                    const here = v.id === t.id;
+                    const label = [v.qualities?.includes('4K') ? '4K' : v.qualities?.[0], v.tags?.includes('Dual Audio') && v.section !== 'dual-audio' ? 'Dual Audio' : null].filter(Boolean).join(' · ');
+                    return (
+                      <Link key={v.id} to={`/t/${v.id}`} replace
+                        className={clsx('rounded-2xl border px-3.5 py-2 text-left transition',
+                          here ? 'border-white/60 bg-white/10' : 'border-white/10 bg-white/[.03] hover:border-white/30')}>
+                        <div className="text-sm font-medium text-white">{v.section_name}</div>
+                        <div className="text-xs text-zinc-400">{[label, bytes(v.total_size)].filter(Boolean).join(' · ')}</div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="mt-7 flex flex-wrap items-center gap-3">
               {playFile && (
                 <button onClick={() => openPlayer(t, videos, videos.indexOf(playFile))}
@@ -157,9 +177,9 @@ export default function TitlePage() {
                   {resume ? `Resume${resume.f.episode != null ? ` E${resume.f.episode}` : ''}` : 'Play'}
                 </button>
               )}
-              {!isSeries && t.files.length === 1 && (
-                <a href={t.files[0].url} className="flex h-12 items-center gap-2 rounded-full bg-white/15 px-6 font-semibold backdrop-blur transition hover:bg-white/25">
-                  <Download className="size-5" /> Download <span className="text-sm font-normal text-white/60">{bytes(t.files[0].size)}</span>
+              {!isSeries && videos.length === 1 && (
+                <a href={videos[0].url} className="flex h-12 items-center gap-2 rounded-full bg-white/15 px-6 font-semibold backdrop-blur transition hover:bg-white/25">
+                  <Download className="size-5" /> Download <span className="text-sm font-normal text-white/60">{bytes(videos[0].size)}</span>
                 </a>
               )}
               <button onClick={() => toggleWatchlist(t)}

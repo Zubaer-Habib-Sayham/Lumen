@@ -78,7 +78,7 @@ export default function Navbar() {
       <div className="mx-auto flex h-16 max-w-[1800px] items-center gap-4 px-4 sm:px-8">
         <Link to="/" aria-label="Lumen home" className="shrink-0"><Logo /></Link>
 
-        <nav className="ml-4 hidden items-center gap-0.5 lg:flex">
+        <nav className="ml-4 hidden items-center gap-0.5 whitespace-nowrap xl:flex">
           <NavLink to="/" end className={({ isActive }) => clsx('rounded-full px-3 py-2 text-sm font-medium transition', isActive ? 'text-white' : 'text-zinc-400 hover:text-white')}>Home</NavLink>
           <NavLink to="/new" className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition', isActive ? 'text-white' : 'text-zinc-400 hover:text-white')}>
             <Sparkles className="size-3.5 text-ember-400" /> New &amp; Today
@@ -93,7 +93,7 @@ export default function Navbar() {
           <button onClick={openPalette}
             className="group flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[.04] pl-3 pr-2 text-sm text-zinc-400 transition hover:border-white/20 hover:bg-white/[.07] hover:text-zinc-200">
             <Search className="size-4" />
-            <span className="hidden sm:inline">Search everything</span>
+            <span className="hidden whitespace-nowrap sm:inline">Search everything</span>
             <kbd className="hidden rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 font-sans text-[10px] text-zinc-500 sm:inline">Ctrl K</kbd>
           </button>
           <NavLink to="/my" title="My List" className={({ isActive }) => clsx('grid size-10 place-items-center rounded-full transition hover:bg-white/[.07]', isActive ? 'text-white' : 'text-zinc-400')}>
@@ -102,7 +102,7 @@ export default function Navbar() {
           <NavLink to="/status" title="Sync status" className={({ isActive }) => clsx('hidden size-10 place-items-center rounded-full transition hover:bg-white/[.07] sm:grid', isActive ? 'text-white' : 'text-zinc-400')}>
             <Activity className="size-[18px]" />
           </NavLink>
-          <button className="grid size-10 place-items-center rounded-full text-zinc-300 hover:bg-white/[.07] lg:hidden" onClick={() => setMobile((v) => !v)} aria-label="Menu">
+          <button className="grid size-10 place-items-center rounded-full text-zinc-300 hover:bg-white/[.07] xl:hidden" onClick={() => setMobile((v) => !v)} aria-label="Menu">
             {mobile ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
@@ -111,7 +111,7 @@ export default function Navbar() {
       <AnimatePresence>
         {mobile && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            className="glass overflow-hidden border-t border-white/[.06] lg:hidden">
+            className="glass overflow-hidden border-t border-white/[.06] xl:hidden">
             <div className="max-h-[75dvh] overflow-y-auto px-4 pb-6 pt-2">
               <Link to="/new" className="flex items-center gap-2 rounded-xl px-3 py-3 font-medium"><Sparkles className="size-4 text-ember-400" /> New &amp; Today</Link>
               {meta?.groups.map((g) => {

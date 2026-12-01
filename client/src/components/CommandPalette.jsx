@@ -73,7 +73,7 @@ export default function CommandPalette() {
                   <Img src={it.poster} className="h-16 w-11 shrink-0 rounded-lg" fallback={<div className="h-16 w-11 shrink-0 overflow-hidden rounded-lg"><Cover title={it.title} kind={it.kind} compact /></div>} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium text-white">{it.title}</div>
-                    <div className="truncate text-xs text-zinc-500">{[yearText(it), it.section_name, it.genres?.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</div>
+                    <div className="truncate text-xs text-zinc-500">{[yearText(it), it.versions > 1 ? `${it.section_name} +${it.versions - 1} more` : it.section_name, it.genres?.slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</div>
                   </div>
                   {sel === k && <CornerDownLeft className="mr-2 size-4 text-zinc-500" />}
                 </button>

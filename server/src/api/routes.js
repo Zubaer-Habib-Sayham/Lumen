@@ -178,13 +178,18 @@ api.get('/titles/:id', ah(async (req, res) => {
        m.provider, m.external_id, m.match_title, m.confidence, s.root_path, s.tagline, s.grp
      ${FROM} WHERE t.id = $1`, [id])).rows[0];
   if (!t) return res.status(404).json({ error: 'Not found' });
-  const [files, related] = await Promise.all([
+  const [files, related, versions] = await Promise.all([
     query(`SELECT id, name, rel_dir, size, mtime, season, episode, quality, ext, path FROM files WHERE title_id=$1
            ORDER BY season NULLS FIRST, rel_dir, episode NULLS LAST, name`, [id]),
     query(`SELECT ${CARD} ${FROM} WHERE t.section_id = (SELECT section_id FROM titles WHERE id=$1) AND t.id <> $1
            ${t.genres?.length ? 'AND m.genres && $2' : ''}
            ORDER BY (m.poster IS NOT NULL) DESC, ${t.genres?.length ? 'coalesce(m.rating,0) DESC,' : ''} t.added_at DESC LIMIT 18`,
       t.genres?.length ? [id, t.genres] : [id]),
+    // The same film/show in other sections (English / Dual Audio / 4K / Top 250).
+    query(`SELECT t.id, s.slug AS section, s.name AS section_name, t.qualities, t.tags, t.total_size
+           FROM titles t JOIN sections s ON s.id = t.section_id
+           WHERE lower(t.title) = lower($1) AND coalesce(t.year, 0) = coalesce($2, 0) AND s.kind = $3 AND s.slug <> 'movie-collections'
+           ORDER BY s.sort`, [t.folder_title, t.year, t.kind]),
   ]);
   const base = `https://${t.host}`;
   res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
@@ -192,6 +197,7 @@ api.get('/titles/:id', ah(async (req, res) => {
     ...t, url: base + t.path, path: undefined, root_path: undefined,
     files: files.rows.map((f) => ({ ...f, url: base + f.path, path: undefined })),
     related: related.rows,
+    versions: versions.rows.length > 1 ? versions.rows : [],
   });
 }));
 
@@ -201,11 +207,19 @@ api.get('/search', ah(async (req, res) => {
   const limit = clampInt(req.query.limit, 24, 1, 60);
   if (!q) return res.json({ q, items: [] });
   const { rows } = await query(
-    `SELECT ${CARD}, (t.title_norm LIKE $1 || '%') AS prefix, word_similarity($1, t.title_norm) AS ws ${FROM}
+    `SELECT ${CARD}, t.title AS _ft, (t.title_norm LIKE $1 || '%') AS prefix, word_similarity($1, t.title_norm) AS ws ${FROM}
      WHERE t.title_norm LIKE '%' || $1 || '%' OR $1 <% t.title_norm
-     ORDER BY prefix DESC, ws DESC, (m.poster IS NOT NULL) DESC, t.added_at DESC LIMIT $2`, [q, limit]);
-  for (const r of rows) { delete r.prefix; delete r.ws; }
-  swr(res, 30); res.json({ q, items: rows });
+     ORDER BY prefix DESC, ws DESC, (m.poster IS NOT NULL) DESC, s.sort, t.added_at DESC LIMIT $2`, [q, limit * 3]);
+  // One result per film: English / Dual Audio / 4K / Top 250 copies collapse into "versions".
+  const groups = new Map();
+  for (const r of rows) {
+    const k = `${r._ft.toLowerCase()}|${r.year || ''}|${r.kind}`;
+    const g = groups.get(k);
+    if (g) { g.versions++; continue; }
+    delete r.prefix; delete r.ws; delete r._ft;
+    groups.set(k, Object.assign(r, { versions: 1 }));
+  }
+  swr(res, 30); res.json({ q, items: [...groups.values()].slice(0, limit) });
 }));
 
 // ---------- status ----------
