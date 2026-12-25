@@ -95,8 +95,8 @@ export default function Navbar() {
           <button onClick={openPalette}
             className="group flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[.04] pl-3 pr-2 text-sm text-zinc-400 transition hover:border-white/20 hover:bg-white/[.07] hover:text-zinc-200">
             <Search className="size-4" />
-            <span className="hidden whitespace-nowrap sm:inline">Search everything</span>
-            <kbd className="hidden rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 font-sans text-[10px] text-zinc-500 sm:inline">Ctrl K</kbd>
+            <span className="hidden whitespace-nowrap sm:inline">Search<span className="xl:hidden 2xl:inline"> everything</span></span>
+            <kbd className="hidden whitespace-nowrap rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 font-sans text-[10px] text-zinc-500 sm:inline">Ctrl K</kbd>
           </button>
           <NavLink to="/my" title="My List" className={({ isActive }) => clsx('hidden size-10 place-items-center xl:grid rounded-full transition hover:bg-white/[.07]', isActive ? 'text-white' : 'text-zinc-400')}>
             <Bookmark className="size-[18px]" />

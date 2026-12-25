@@ -25,11 +25,11 @@ export function ChannelCard({ live, channel, active, replace }) {
     active ? 'border-white/60 bg-white/10' : 'border-white/[.07] bg-white/[.03] hover:border-white/25 hover:bg-white/[.06]');
   const body = (
     <>
-      <ChannelLogo channel={channel} className="size-12" />
-      <span className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium leading-snug text-zinc-100">{channel.name}</span>
-      {active ? <Radio className="size-4 shrink-0 text-ember-300" /> : EMBED
-        ? <Play className="size-4 shrink-0 text-zinc-600 transition group-hover:text-white" />
-        : <ExternalLink className="size-4 shrink-0 text-zinc-600 transition group-hover:text-white" />}
+      <ChannelLogo channel={channel} className="size-11 sm:size-12" />
+      <span className="line-clamp-3 min-w-0 flex-1 text-[13px] font-medium leading-snug text-zinc-100">{channel.name}</span>
+      {active ? <Radio className="hidden size-4 shrink-0 text-ember-300 sm:block" /> : EMBED
+        ? <Play className="hidden size-4 shrink-0 text-zinc-600 sm:block transition group-hover:text-white" />
+        : <ExternalLink className="hidden size-4 shrink-0 text-zinc-600 sm:block transition group-hover:text-white" />}
     </>
   );
   return EMBED
