@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { Search, Bookmark, Activity, Sparkles, Film, Tv, Trophy, Gamepad2, GraduationCap, ChevronDown } from 'lucide-react';
+import { Search, Bookmark, Activity, Sparkles, Radio, Film, Tv, Trophy, Gamepad2, GraduationCap, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import Logo from './Logo.jsx';
 import { useMeta, useHome } from '../lib/api.js';
@@ -82,6 +82,9 @@ export default function Navbar() {
           <NavLink to="/new" className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition', isActive ? 'text-white' : 'text-zinc-400 hover:text-white')}>
             <Sparkles className="size-3.5 text-ember-400" /> New &amp; Today
             {todayCount > 0 && <span className="bg-ember rounded-full px-1.5 py-px text-[10px] font-bold text-black tabular-nums">{todayCount}</span>}
+          </NavLink>
+          <NavLink to="/live" className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition', isActive ? 'text-white' : 'text-zinc-400 hover:text-white')}>
+            <Radio className="size-3.5 text-ember-400" /> Live TV
           </NavLink>
           {meta?.groups.map((g) => (
             <GroupMenu key={g.id} group={g} open={menu === g.id} onOpen={() => setMenu(g.id)} onClose={() => setMenu((m) => (m === g.id ? null : m))} />

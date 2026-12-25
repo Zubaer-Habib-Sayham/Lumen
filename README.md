@@ -19,6 +19,8 @@ Lumen never hosts or relays the video files. Every Play or Download goes directl
 
 **Subtitles**: the Watch page lists the subtitle files found next to each video (SRT, VTT, ASS) by language, remembers your choice, and lets you load your own file, resize and re-time them. B.net doesn't allow browsers to read those files directly, so the Lumen PC runs a tiny *subtitle-only* relay (B.net subtitle files only, size-capped, nothing else exposed) through a free Cloudflare tunnel. When that PC is off, viewers can still download a subtitle and use **Load from device**.
 
+**Live TV**: `/live` lists the channels of [FTPBD LIVE](http://ftpbdlive.com/watch), the ISP's own TV site. On a local copy they play inside Lumen. The public site is HTTPS and that server is HTTP only, which browsers won't mix, so there a channel opens on ftpbdlive.com already tuned in. Streams are never relayed.
+
 ## How it stays free, fast and 24/7
 
 ```

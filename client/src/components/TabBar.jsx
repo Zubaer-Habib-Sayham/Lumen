@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router';
-import { Home, Sparkles, Search, LayoutGrid, Bookmark } from 'lucide-react';
+import { Home, Sparkles, Radio, Search, LayoutGrid, Bookmark } from 'lucide-react';
 import clsx from 'clsx';
 import { openPalette } from './CommandPalette.jsx';
 
@@ -14,6 +14,7 @@ export default function TabBar() {
       <div className="mx-auto flex max-w-lg">
         <NavLink to="/" end className={cls}><Home className="size-[21px]" strokeWidth={1.8} />Home</NavLink>
         <NavLink to="/new" className={cls}><Sparkles className="size-[21px]" strokeWidth={1.8} />New</NavLink>
+        <NavLink to="/live" className={cls}><Radio className="size-[21px]" strokeWidth={1.8} />Live TV</NavLink>
         <button onClick={openPalette} className={clsx(item, 'text-zinc-500')}><Search className="size-[21px]" strokeWidth={1.8} />Search</button>
         <NavLink to="/browse" className={cls}><LayoutGrid className="size-[21px]" strokeWidth={1.8} />Browse</NavLink>
         <NavLink to="/my" className={cls}><Bookmark className="size-[21px]" strokeWidth={1.8} />My List</NavLink>

@@ -12,6 +12,7 @@ import { api, clearApiCache } from './api/routes.js';
 import { query } from './db.js';
 import { runCrawl, syncSectionRows } from './crawler/crawl.js';
 import { startEnricher } from './meta/enrich.js';
+import { LIVE_ORIGINS } from './livetv.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -24,7 +25,9 @@ app.use(helmet({
       mediaSrc: ["'self'", 'https:', 'blob:'], // blob: = subtitles converted to WebVTT in the browser
       styleSrc: ["'self'", "'unsafe-inline'"],
       fontSrc: ["'self'", 'data:'],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", ...LIVE_ORIGINS], // live TV streams (HTTP only)
+      workerSrc: ["'self'", 'blob:'], // hls.js decodes in a worker
+      upgradeInsecureRequests: null, // would turn the HTTP-only live TV links into broken HTTPS ones
     },
   },
   crossOriginEmbedderPolicy: false,

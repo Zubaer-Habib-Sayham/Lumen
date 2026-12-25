@@ -5,6 +5,7 @@
 //   data/home.json            hero, recent uploads (30 days), per-section spotlight
 //   data/s/<slug>.json        every title card of a section (compact rows)
 //   data/search.json          compact global search index
+//   data/live.json            live TV channel list
 //   data/t/<shard>.json       title details incl. files, related, versions (128 ids per shard)
 import { mkdir, writeFile, rm, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -12,6 +13,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { query } from './db.js';
 import { GROUPS, SECTIONS, sectionBySlug } from './sections.js';
+import { liveChannels } from './livetv.js';
 import { packImg } from '../../client/src/lib/imgkey.js';
 
 export const SHARD = 128;
@@ -114,6 +116,10 @@ export async function exportStatic(outDir, log = console.log) {
   }
 
   // ---- search index: [id, title, year, sectionIndex, img, folderTitleIfDifferent] ----
+  // ---- live TV channels (a missing list must never stop a publish) ----
+  const live = await liveChannels().catch((e) => { log(`[export] ${e.message}`); return null; });
+  if (live) await put('live.json', live);
+
   await put('search.json', {
     sections: sections.map((s) => s.slug),
     rows: titles.map((t) => {

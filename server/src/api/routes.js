@@ -5,6 +5,7 @@ import { GROUPS, SECTIONS, sectionBySlug } from '../sections.js';
 import { normalize } from '../crawler/parse.js';
 import { crawlState, runCrawl } from '../crawler/crawl.js';
 import { enrichState, pendingCount } from '../meta/enrich.js';
+import { liveChannels } from '../livetv.js';
 
 export const api = Router();
 
@@ -240,6 +241,9 @@ api.get('/status', ah(async (_req, res) => {
     enrich: { ...enrichState, queue: await pendingCount(), byStatus: Object.fromEntries(meta.rows.map((r) => [r.meta_status, r.n])), tmdb: Boolean(config.tmdbKey) },
   });
 }));
+
+// ---------- live TV ----------
+api.get('/live', ah(async (_req, res) => { const d = await liveChannels(); swr(res, 60); res.json(d); }));
 
 // ---------- subtitles ----------
 // Browsers can't read subtitle files straight from B.net (no CORS headers), so we fetch the one file

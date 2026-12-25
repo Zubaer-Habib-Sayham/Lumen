@@ -214,6 +214,8 @@ export const staticSource = {
     return { q, items: [...groups.values()].slice(0, limit) };
   },
 
+  async live() { return load('live.json'); },
+
   async status() {
     const m = await meta();
     return {

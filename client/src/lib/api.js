@@ -38,6 +38,7 @@ const apiSource = {
   title: (id, signal) => get(`/titles/${id}`, { signal }),
   search: (q, limit, signal) => get(`/search${qs({ q, limit })}`, { signal }),
   status: (signal) => get('/status', { signal }),
+  live: (signal) => get('/live', { signal }),
 };
 const src = STATIC ? staticSource : apiSource;
 
@@ -79,5 +80,6 @@ export const useSearch = (q, limit = 24) =>
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
+export const useLive = () => useQuery({ queryKey: ['live'], queryFn: ({ signal }) => src.live(signal), staleTime: 10 * 60_000 });
 export const useStatus = (fast) =>
   useQuery({ queryKey: ['status'], queryFn: ({ signal }) => src.status(signal), refetchInterval: STATIC ? false : fast ? 2500 : 15_000 });
